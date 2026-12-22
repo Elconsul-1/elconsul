@@ -841,7 +841,7 @@ tr:first-child td{background:var(--soft);font-weight:700}
 <div id=&quot;centerGrid&quot;></div>
 <div class=&quot;row&quot;><label>من <input type=&quot;date&quot; id=&quot;from&quot;></label><label>إلى <input type=&quot;date&quot; id=&quot;to&quot;></label><label>ثواني بين كل مركز <input type=&quot;number&quot; id=&quot;sec2&quot; value=&quot;8&quot; min=&quot;3&quot; style=&quot;width:70px&quot;></label></div>
 <div class=&quot;row&quot;><label>بند الوحدات المحلية: <select id=&quot;localItem&quot;><option value=&quot;2810&quot;>رفع مساحى</option><option value=&quot;3282&quot;>تحديد منسوب</option><option value=&quot;3002&quot;>كشف مرافق</option></select></label><small>نزّل بند واحد في كل مرة علشان تعرف ملفات كل بند. المراكز والمدن بتنزل بكل البنود.</small></div>
-<div class=&quot;row&quot;><button id=&quot;go2&quot; class=&quot;primary&quot;>تنزيل المراكز المحددة</button><button id=&quot;stop2&quot;>إيقاف</button></div><div id=&quot;flow&quot; class=&quot;note&quot; hidden></div><p id=&quot;st2&quot; role=&quot;status&quot;></p></section>
+<div class=&quot;row&quot;><button id=&quot;loginBtn&quot; class=&quot;primary big&quot;>1. تسجيل الدخول</button><button id=&quot;go2&quot; class=&quot;primary big&quot;>2. تحميل بعد تسجيل الدخول</button><button id=&quot;stop2&quot;>إيقاف</button></div><div id=&quot;flow&quot; class=&quot;note&quot; hidden></div><p id=&quot;st2&quot; role=&quot;status&quot;></p></section>
 <section class=&quot;card&quot;><h3><b>2</b>دمج الملفات</h3>
 <p class=&quot;mut&quot;>اختار الفولدر اللي جمعت فيه ملفات الإكسل، والإحصائيات هتظهر على طول.</p>
 <div class=&quot;row&quot;><button id=&quot;mergeFromFolder&quot; class=&quot;primary big&quot;>📂 اختيار فولدر الملفات ودمج</button><button id=&quot;fixNames&quot;>تصحيح أسماء الملفات (.crdownload)</button></div>
@@ -890,7 +890,7 @@ const startDownloads=async()=>{
   if(!ids.length)return alert('اختر مركز واحد على الأقل');
   if(!f||!t||f>t)return alert('راجع الفترة من / إلى');
   const w=window.open('about:blank','dl');
-  if(!w)return alert('اسمح بالنوافذ المنبثقة للصفحة دي');
+  if(!w)return manualStart('المتصفح منع نافذة التنزيل. اسمح بالنوافذ المنبثقة، أو اضغط ابدأ التنزيل.');
   downloadsStartedAt||=Date.now();
   stop=false;$('go2').disabled=true;$('flow').hidden=true;
   const wait=Math.max(3,+$('sec2').value||8)*1000;
@@ -910,27 +910,25 @@ const startDownloads=async()=>{
   }
 };
 // خطوات ما قبل التنزيل: تسجيل الدخول ثم اختيار الفولدر
-const LOGINS=[['المدينة والمراكز','http://192.168.1.35/Reports/'],['الوحدات المحلية','http://192.168.1.175/ReportsB2B/']];
+const LOGINS=[['المدينة والمراكز','http://192.168.1.35/Default2.aspx'],['الوحدات المحلية','http://192.168.1.175/#/login']];
 function step(html){$('flow').innerHTML=html;$('flow').hidden=false;}
-$('go2').onclick=()=>{
-  if(!getSel().length)return alert('اختر مركز واحد على الأقل');
-  window.dlDir=null;$('st2').textContent='';
+$('loginBtn').onclick=()=>{
   LOGINS.forEach(([,url],i)=>window.open(url,'login'+i));
-  step('<p><b>1. سجل دخول في الصفحتين.</b> لو صفحة منهم ما فتحتش، افتحها من هنا:</p><p>'+LOGINS.map(([n,u],i)=>'<a href=&quot;'+u+'&quot; target=&quot;login'+i+'&quot;>'+n+'</a>').join('')+'</p><button id=&quot;next&quot; class=&quot;primary&quot;>متابعة بعد تسجيل الدخول</button>');
-  $('next').onclick=chooseFolder;
+  step('<p>سجل دخول في الصفحتين، وارجع اضغط «تحميل بعد تسجيل الدخول». لو صفحة منهم ما فتحتش:</p><p>'+LOGINS.map(([n,u],i)=>'<a href=&quot;'+u+'&quot; target=&quot;login'+i+'&quot;>'+n+'</a>').join('')+'</p>');
 };
-function chooseFolder(){
-  step('<p><b>2. اختار الفولدر اللي الإكسلات هتنزل فيه.</b></p><p>لازم يكون هو نفس مكان التنزيل في المتصفح. غيّره من <b dir=&quot;ltr&quot;>chrome://settings/downloads</b> (انسخ العنوان في شريط المتصفح).</p><div class=&quot;row&quot;><button id=&quot;pick&quot; class=&quot;primary&quot;>📂 اختيار الفولدر</button><button id=&quot;skip&quot;>متابعة من غير اختيار</button></div><p id=&quot;pickSt&quot;></p>');
-  $('skip').onclick=startDownloads;
-  $('pick').onclick=async()=>{
-    if(!window.showDirectoryPicker){$('pickSt').textContent='المتصفح ده مش بيدعم اختيار الفولدر هنا. تابع من غير اختيار.';return;}
-    try{
-      window.dlDir=await window.showDirectoryPicker();
-      step('<p>✅ الفولدر: <b>'+window.dlDir.name.replace(/[&amp;<>]/g,'')+'</b></p><p>اتأكد إن ده مكان التنزيل في المتصفح.</p><div class=&quot;row&quot;><button id=&quot;start&quot; class=&quot;primary&quot;>ابدأ التنزيل</button><button id=&quot;again&quot;>تغيير الفولدر</button></div>');
-      $('start').onclick=startDownloads;$('again').onclick=chooseFolder;
-    }catch(e){$('pickSt').textContent='ما اتاختارش فولدر. لو المتصفح رفضه، اختار فولدر عادي (مش التنزيلات نفسه).';}
-  };
-}
+const manualStart=(msg)=>{
+  step('<p>'+msg+'</p><button id=&quot;start&quot; class=&quot;primary&quot;>ابدأ التنزيل</button>');
+  $('start').onclick=startDownloads;
+};
+$('go2').onclick=async()=>{
+  if(!getSel().length)return alert('اختر مركز واحد على الأقل');
+  window.dlDir=null;$('st2').textContent='';$('flow').hidden=true;
+  if(window.showDirectoryPicker){
+    try{window.dlDir=await window.showDirectoryPicker();}
+    catch(e){return manualStart('ما اتاختارش فولدر. اضغط «تحميل» تاني واختار فولدر عادي (مش التنزيلات نفسه)، أو ابدأ من غير اختيار.');}
+  }
+  await startDownloads();
+};
 })();const KINDS=[['رفع مساحى',/رفع\s*مساح/],['تحديد منسوب',/منسوب/],['كشف مرافق',/شبكات\s*المرافق/]];
 const S=v=>String(v??'').replace(/ـ/g,'').replace(/\s+/g,' ').trim();
 const N=v=>Number(String(v??0).replace(/,/g,''))||0;
