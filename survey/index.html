@@ -831,6 +831,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}
 td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:start}
 tr:first-child td{background:var(--soft);font-weight:700}
+.note[hidden]{display:none}.note a{color:var(--brand);font-weight:700;margin-inline-end:16px}
 .note{background:var(--soft);border-inline-start:4px solid #d97706;border-radius:8px;padding:10px 14px;margin-bottom:12px}
 </style>
 <header><div><h1>تجميع متحصلات المراكز التكنولوجية</h1><p>تنزيل ملفات المراكز، دمجها، وحفظ تقارير الخزنة</p></div></header>
@@ -840,7 +841,7 @@ tr:first-child td{background:var(--soft);font-weight:700}
 <div id=&quot;centerGrid&quot;></div>
 <div class=&quot;row&quot;><label>من <input type=&quot;date&quot; id=&quot;from&quot;></label><label>إلى <input type=&quot;date&quot; id=&quot;to&quot;></label><label>ثواني بين كل مركز <input type=&quot;number&quot; id=&quot;sec2&quot; value=&quot;8&quot; min=&quot;3&quot; style=&quot;width:70px&quot;></label></div>
 <div class=&quot;row&quot;><label>بند الوحدات المحلية: <select id=&quot;localItem&quot;><option value=&quot;2810&quot;>رفع مساحى</option><option value=&quot;3282&quot;>تحديد منسوب</option><option value=&quot;3002&quot;>كشف مرافق</option></select></label><small>نزّل بند واحد في كل مرة علشان تعرف ملفات كل بند. المراكز والمدن بتنزل بكل البنود.</small></div>
-<div class=&quot;row&quot;><button id=&quot;go2&quot; class=&quot;primary&quot;>تنزيل المراكز المحددة</button><button id=&quot;stop2&quot;>إيقاف</button></div><p id=&quot;st2&quot; role=&quot;status&quot;></p></section>
+<div class=&quot;row&quot;><button id=&quot;go2&quot; class=&quot;primary&quot;>تنزيل المراكز المحددة</button><button id=&quot;stop2&quot;>إيقاف</button></div><div id=&quot;flow&quot; class=&quot;note&quot; hidden></div><p id=&quot;st2&quot; role=&quot;status&quot;></p></section>
 <section class=&quot;card&quot;><h3><b>2</b>دمج الملفات</h3>
 <p class=&quot;mut&quot;>اختار الفولدر اللي جمعت فيه ملفات الإكسل، والإحصائيات هتظهر على طول.</p>
 <div class=&quot;row&quot;><button id=&quot;mergeFromFolder&quot; class=&quot;primary big&quot;>📂 اختيار فولدر الملفات ودمج</button><button id=&quot;fixNames&quot;>تصحيح أسماء الملفات (.crdownload)</button></div>
@@ -884,13 +885,14 @@ $('from').value=$('to').value=ymd(new Date());
 const dmy=v=>v.split('-').reverse().join('/');
 let stop=false;
 $('stop2').onclick=()=>stop=true;
-$('go2').onclick=async()=>{downloadsStartedAt||=Date.now();
+const startDownloads=async()=>{
   const ids=getSel();const f=$('from').value,t=$('to').value;
   if(!ids.length)return alert('اختر مركز واحد على الأقل');
   if(!f||!t||f>t)return alert('راجع الفترة من / إلى');
   const w=window.open('about:blank','dl');
   if(!w)return alert('اسمح بالنوافذ المنبثقة للصفحة دي');
-  stop=false;$('go2').disabled=true;
+  downloadsStartedAt||=Date.now();
+  stop=false;$('go2').disabled=true;$('flow').hidden=true;
   const wait=Math.max(3,+$('sec2').value||8)*1000;
   for(let i=0;i<ids.length&amp;&amp;!stop;i++){
     const name=TECH_CENTERS.find(c=>c[0]===ids[i])[1];
@@ -900,9 +902,35 @@ $('go2').onclick=async()=>{downloadsStartedAt||=Date.now();
       :`http://192.168.1.175/ReportsB2B/Reports/ReportsManager.aspx?ReportName=Treasury_revenue_day_Interval_vall&amp;p_orgid=${id}&amp;P_PARENT_ORGID=-1&amp;orgid=${id}&amp;repName=Treasury_revenue_day_Interval_vall&amp;P_FROM=${dmy(f)}&amp;P_TO=${dmy(t)}&amp;P_TREASURY_NO=-1&amp;P_STRUCTLIST=-1&amp;P_STRUCTUREID=0&amp;P_CONTAINER_ID=${$('localItem').value}&amp;P_PAYMENT_TYPE=-1&amp;repId=11398&amp;export_type=ExcelWorkbook`;
     await new Promise(r=>setTimeout(r,wait));
   }
-  $('st2').textContent=(stop?'تم الإيقاف.':'خلصت الطلبات.')+' راجع التنزيلات وبعدين اسحب الملفات تحت.';
+  $('st2').textContent=(stop?'تم الإيقاف.':'خلصت الطلبات.')+' استنى لحد ما التنزيلات تخلص.';
   $('go2').disabled=false;
+  if(window.dlDir){
+    step('<p>بعد ما كل التنزيلات تخلص، اضغط دمج.</p><button id=&quot;mergeDl&quot; class=&quot;primary&quot;>دمج ملفات «'+window.dlDir.name.replace(/[&amp;<>]/g,'')+'»</button>');
+    $('mergeDl').onclick=()=>window.mergeDir(window.dlDir).catch(e=>alert('خطأ: '+e.message));
+  }
 };
+// خطوات ما قبل التنزيل: تسجيل الدخول ثم اختيار الفولدر
+const LOGINS=[['المدينة والمراكز','http://192.168.1.35/Reports/'],['الوحدات المحلية','http://192.168.1.175/ReportsB2B/']];
+function step(html){$('flow').innerHTML=html;$('flow').hidden=false;}
+$('go2').onclick=()=>{
+  if(!getSel().length)return alert('اختر مركز واحد على الأقل');
+  window.dlDir=null;$('st2').textContent='';
+  LOGINS.forEach(([,url],i)=>window.open(url,'login'+i));
+  step('<p><b>1. سجل دخول في الصفحتين.</b> لو صفحة منهم ما فتحتش، افتحها من هنا:</p><p>'+LOGINS.map(([n,u],i)=>'<a href=&quot;'+u+'&quot; target=&quot;login'+i+'&quot;>'+n+'</a>').join('')+'</p><button id=&quot;next&quot; class=&quot;primary&quot;>متابعة بعد تسجيل الدخول</button>');
+  $('next').onclick=chooseFolder;
+};
+function chooseFolder(){
+  step('<p><b>2. اختار الفولدر اللي الإكسلات هتنزل فيه.</b></p><p>لازم يكون هو نفس مكان التنزيل في المتصفح. غيّره من <b dir=&quot;ltr&quot;>chrome://settings/downloads</b> (انسخ العنوان في شريط المتصفح).</p><div class=&quot;row&quot;><button id=&quot;pick&quot; class=&quot;primary&quot;>📂 اختيار الفولدر</button><button id=&quot;skip&quot;>متابعة من غير اختيار</button></div><p id=&quot;pickSt&quot;></p>');
+  $('skip').onclick=startDownloads;
+  $('pick').onclick=async()=>{
+    if(!window.showDirectoryPicker){$('pickSt').textContent='المتصفح ده مش بيدعم اختيار الفولدر هنا. تابع من غير اختيار.';return;}
+    try{
+      window.dlDir=await window.showDirectoryPicker();
+      step('<p>✅ الفولدر: <b>'+window.dlDir.name.replace(/[&amp;<>]/g,'')+'</b></p><p>اتأكد إن ده مكان التنزيل في المتصفح.</p><div class=&quot;row&quot;><button id=&quot;start&quot; class=&quot;primary&quot;>ابدأ التنزيل</button><button id=&quot;again&quot;>تغيير الفولدر</button></div>');
+      $('start').onclick=startDownloads;$('again').onclick=chooseFolder;
+    }catch(e){$('pickSt').textContent='ما اتاختارش فولدر. لو المتصفح رفضه، اختار فولدر عادي (مش التنزيلات نفسه).';}
+  };
+}
 })();const KINDS=[['رفع مساحى',/رفع\s*مساح/],['تحديد منسوب',/منسوب/],['كشف مرافق',/شبكات\s*المرافق/]];
 const S=v=>String(v??'').replace(/ـ/g,'').replace(/\s+/g,' ').trim();
 const N=v=>Number(String(v??0).replace(/,/g,''))||0;
@@ -1062,7 +1090,8 @@ async function runMerge(fileObjs){
   const money=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   const count=r.kinds.reduce((a,k)=>a+k.count,0),total=r.kinds.reduce((a,k)=>a+k.total,0);
   const colors=['#0f766e','#2563eb','#d97706'];
-  o.innerHTML=(bad.length?'<p class=&quot;note&quot;><b>ملفات ما اتقرتش ومش داخلة في الإجمالي: '+bad.join(' ، ')+'</b></p>':'')
+  const locals=r.info.filter(x=>String(x[4]).startsWith('ملف وحدة محلية')).length;
+  o.innerHTML=(locals?'<p class=&quot;note&quot;><b>تنبيه: '+locals+' ملف وحدات محلية ما دخلوش في الإجمالي. اختارهم في خانة البند من «ملفات الوحدات المحلية» واضغط دمج.</b></p>':'')+(bad.length?'<p class=&quot;note&quot;><b>ملفات ما اتقرتش ومش داخلة في الإجمالي: '+bad.join(' ، ')+'</b></p>':'')
     +'<div class=&quot;stats&quot;><div class=&quot;stat hero&quot;><span>إجمالي المتحصلات (جنيه)</span><strong>'+money(total)+'</strong><span>'+count+' طلب · '+(files.length-bad.length)+' ملف مقروء</span></div>'
     +r.kinds.map((k,i)=>'<div class=&quot;stat&quot; style=&quot;--c:'+colors[i]+'&quot;><span>'+k.name+'</span><strong>'+money(k.total)+'</strong><span>'+k.count+' طلب</span></div>').join('')+'</div>'
     +'<div class=&quot;card&quot;><h3><b>3</b>تنزيل تقارير الخزنة</h3><p class=&quot;mut&quot;>هيتعمل فولدر باسم «'+folderName()+'» جوه المكان اللي تختاره، وفيه التلات ملفات.</p>'
@@ -1095,6 +1124,17 @@ folderInput.onchange=async()=>{
     }
   }catch(e){o.innerHTML='<p><b>خطأ: '+esc(e.message)+'</b></p>';}
   o.scrollIntoView({behavior:'smooth'});
+};
+window.mergeDir=async dir=>{
+  const files=[];
+  for await(const [name,h] of dir.entries()){
+    if(h.kind!=='file'||!/\.(xlsx|xls)(\.crdownload)?$/i.test(name)||name.startsWith('~$'))continue;
+    const f=await h.getFile();
+    if(!downloadsStartedAt||f.lastModified>=downloadsStartedAt-120000)files.push(f);
+  }
+  if(!files.length)return alert('مفيش ملفات جديدة في الفولدر ده. اتأكد إنه مكان التنزيل في المتصفح.');
+  await runMerge(files);
+  document.getElementById('mergeOut').scrollIntoView({behavior:'smooth'});
 };
 document.getElementById('mergeFromInput').onchange=async(e)=>{
   const files=[...e.target.files];if(!files.length)return;
