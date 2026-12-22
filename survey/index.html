@@ -927,7 +927,7 @@ const startDownloads=async()=>{
   const ids=getSel();const f=$('from').value,t=$('to').value;
   if(!ids.length)return alert('اختر مركز واحد على الأقل');
   if(!f||!t||f>t)return alert('راجع الفترة من / إلى');
-  const w=window.open('about:blank','dl');
+  const w=window.open('about:blank','dl'+Date.now());
   if(!w)return manualStart('المتصفح منع نافذة التنزيل. اسمح بالنوافذ المنبثقة، أو اضغط ابدأ التنزيل.');
   downloadsStartedAt||=Date.now();
   watchFolder(Date.now());
