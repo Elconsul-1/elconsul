@@ -914,7 +914,9 @@ let watch;
 async function arrived(since){
   let n=0;
   for await(const [name,h] of window.dlDir.entries())
-    if(h.kind==='file'&amp;&amp;/\.xlsx?(\.crdownload)?$/i.test(name)&amp;&amp;(await h.getFile()).lastModified>=since-5000)n++;
+    if(h.kind==='file'&amp;&amp;/\.xlsx?(\.crdownload)?$/i.test(name)){
+      try{if((await h.getFile()).lastModified>=since-5000)n++;}catch(e){} // الملف اتغير اسمه أثناء العد
+    }
   return n;
 }
 function watchFolder(since){
@@ -925,7 +927,7 @@ function watchFolder(since){
     await window.fixDir(window.dlDir);
     const n=await arrived(since);
     $('got').textContent='ملفات وصلت الفولدر فعلًا: '+n+(n?'':' — لو فضلت صفر اضغط Ctrl+J وشوف التنزيلات ممنوعة ولا نزلت في مكان تاني.');
-  }catch(e){}finally{busy=false}};
+  }catch(e){if(e.name==='NotFoundError')$('got').textContent='الفولدر المختار مش موجود (اتمسح أو اتنقل أو اتغير اسمه). اضغط «تحميل» واختاره تاني.';}finally{busy=false}};
   show();watch=setInterval(show,3000);
 }
 const startDownloads=async()=>{
@@ -1169,12 +1171,24 @@ folderInput.onchange=async()=>{
   o.scrollIntoView({behavior:'smooth'});
 };
 window.mergeDir=async dir=>{
-  await window.fixDir(dir);
-  const files=[];
-  for await(const [name,h] of dir.entries()){
-    if(h.kind!=='file'||!/\.(xlsx|xls)(\.crdownload)?$/i.test(name)||name.startsWith('~$'))continue;
-    const f=await h.getFile();
-    if(!downloadsStartedAt||f.lastModified>=downloadsStartedAt-120000)files.push(f);
+  let files;
+  // لو ملف اتغير اسمه وإحنا بنقرا (Chrome لسه بيخلص التنزيل) نعيد المحاولة
+  for(let attempt=1;;attempt++){
+    try{
+      await window.fixDir(dir);
+      files=[];let moved=false;
+      for await(const [name,h] of dir.entries()){
+        if(h.kind!=='file'||!/\.(xlsx|xls)(\.crdownload)?$/i.test(name)||name.startsWith('~$'))continue;
+        try{const f=await h.getFile();if(!downloadsStartedAt||f.lastModified>=downloadsStartedAt-120000)files.push(f);}
+        catch(e){moved=true;}
+      }
+      if(!moved)break;
+      if(attempt>=3)return alert('فيه ملفات لسه بتتغير في الفولدر. استنى التنزيلات تخلص واضغط دمج تاني.');
+    }catch(e){
+      if(e.name!=='NotFoundError')throw e;
+      if(attempt>=3)return alert('الفولدر «'+dir.name+'» مش موجود (اتمسح أو اتنقل أو اتغير اسمه). اضغط «تحميل» واختاره تاني، أو استخدم «اختيار فولدر الملفات ودمج».');
+    }
+    await new Promise(r=>setTimeout(r,1500));
   }
   if(!files.length)return alert('مفيش ملفات جديدة في الفولدر ده. اتأكد إنه مكان التنزيل في المتصفح.');
   await runMerge(files);
