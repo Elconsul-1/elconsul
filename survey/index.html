@@ -616,6 +616,7 @@
           <div class="nav-item-sub" onclick="showPage('collection')" data-page="collection">📥 جمع التقارير</div>
           <div class="nav-item-sub" onclick="showPage('upload')" data-page="upload">📤 رفع التقارير</div>
           <div class="nav-item-sub" onclick="showPage('finish')" data-page="finish">✅ إنهاء التكنولوجي</div>
+          <div class="nav-item-sub" onclick="showPage('excel-merge')" data-page="excel-merge">🧮 تجميع الاكسلات</div>
         </div>
       </div>
 
@@ -791,6 +792,315 @@
         </div>
         <div class="info-stats-bar"><div class="total-box-c"><div class="number-c" id="colInfoTotal">0</div><div class="label-c">إجمالي</div></div><div class="centers-scroll"><div class="centers-list-c" id="colCentersList"><span style="font-size:12px;color:#94a3b8">✨ قم بتنفيذ المرحلة 5</span></div></div></div>
         <div id="colStatus" class="info-msg-c"></div>
+      </div>
+
+      <!-- EXCEL MERGE PAGE -->
+      <div class="page" id="page-excel-merge">
+        <iframe title="تجميع الاكسلات" loading="lazy" style="width:100%;height:calc(100vh - 140px);min-height:600px;border:0;border-radius:16px" srcdoc="<!doctype html><html lang=&quot;ar&quot; dir=&quot;rtl&quot;><meta charset=&quot;utf-8&quot;><meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;><meta name=&quot;color-scheme&quot; content=&quot;light&quot;><title>تجميع متحصلات المراكز التكنولوجية</title>
+<style>
+:root{--bg:#f2f5f9;--card:#fff;--ink:#132033;--mut:#64748b;--line:#dde4ee;--soft:#f7f9fc;--brand:#0f766e;--brand2:#0b4f6c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 &quot;Segoe UI&quot;,Tahoma,Arial,sans-serif}
+header{background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;padding:28px 20px 54px}
+header div,main{max-width:1000px;margin:auto}
+h1{margin:0;font-size:25px}header p{margin:4px 0 0;opacity:.85}
+main{padding:0 16px 40px;margin-top:-30px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:0 6px 22px rgba(15,35,60,.07)}
+h3{margin:0 0 12px;font-size:18px;display:flex;align-items:center;gap:10px}
+h3 b{background:var(--brand);color:#fff;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px}
+p{margin:8px 0}small,.mut{color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+button{font:inherit;font-weight:600;padding:9px 20px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+button:hover{filter:brightness(.96)}button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button.big{font-size:17px;padding:13px 28px}
+input,select{font:inherit;color:inherit;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:100%}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+#centerGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px}
+.chip{display:flex;gap:8px;align-items:center;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:6px 10px;cursor:pointer;background:var(--soft)}
+.chip:has(input:checked){border-color:var(--brand)}
+.chip span{color:var(--mut);font-size:11px;margin-inline-start:auto}
+input[type=checkbox]{accent-color:var(--brand)}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:14px;padding:14px 18px}
+.stat span{display:block;color:var(--mut);font-size:13px}
+.stat strong{display:block;font-size:26px;line-height:1.5;font-variant-numeric:tabular-nums}
+.stat.hero{grid-column:1/-1;background:linear-gradient(135deg,var(--brand2),var(--brand));border:0;color:#fff}
+.stat.hero span{color:#fff;opacity:.85}.stat.hero strong{font-size:36px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}
+td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:start}
+tr:first-child td{background:var(--soft);font-weight:700}
+.note{background:var(--soft);border-inline-start:4px solid #d97706;border-radius:8px;padding:10px 14px;margin-bottom:12px}
+</style>
+<header><div><h1>تجميع متحصلات المراكز التكنولوجية</h1><p>تنزيل ملفات المراكز، دمجها، وحفظ تقارير الخزنة</p></div></header>
+<main>
+<section class=&quot;card&quot;><h3><b>1</b>تنزيل ملفات المراكز</h3><p class=&quot;mut&quot;>لازم تكون مسجل دخول على المنظومة في نفس المتصفح.</p>
+<div class=&quot;row&quot;><button id=&quot;selAll&quot;>تحديد الكل</button><button id=&quot;selNone&quot;>إلغاء التحديد</button></div>
+<div id=&quot;centerGrid&quot;></div>
+<div class=&quot;row&quot;><label>من <input type=&quot;date&quot; id=&quot;from&quot;></label><label>إلى <input type=&quot;date&quot; id=&quot;to&quot;></label><label>ثواني بين كل مركز <input type=&quot;number&quot; id=&quot;sec2&quot; value=&quot;8&quot; min=&quot;3&quot; style=&quot;width:70px&quot;></label></div>
+<div class=&quot;row&quot;><label>بند الوحدات المحلية: <select id=&quot;localItem&quot;><option value=&quot;2810&quot;>رفع مساحى</option><option value=&quot;3282&quot;>تحديد منسوب</option><option value=&quot;3002&quot;>كشف مرافق</option></select></label><small>نزّل بند واحد في كل مرة علشان تعرف ملفات كل بند. المراكز والمدن بتنزل بكل البنود.</small></div>
+<div class=&quot;row&quot;><button id=&quot;go2&quot; class=&quot;primary&quot;>تنزيل المراكز المحددة</button><button id=&quot;stop2&quot;>إيقاف</button></div><p id=&quot;st2&quot; role=&quot;status&quot;></p></section>
+<section class=&quot;card&quot;><h3><b>2</b>دمج الملفات</h3>
+<p class=&quot;mut&quot;>اختار الفولدر اللي جمعت فيه ملفات الإكسل، والإحصائيات هتظهر على طول.</p>
+<div class=&quot;row&quot;><button id=&quot;mergeFromFolder&quot; class=&quot;primary big&quot;>📂 اختيار فولدر الملفات ودمج</button><button id=&quot;fixNames&quot;>تصحيح أسماء الملفات (.crdownload)</button></div>
+<details><summary>اختيار الملفات يدويًا</summary><p><input type=&quot;file&quot; id=&quot;mergeFromInput&quot; multiple accept=&quot;.xlsx,.xls,.crdownload&quot;></p></details>
+<details><summary>ملفات الوحدات المحلية</summary><p class=&quot;mut&quot;>اختار ملفات كل بند في خانته، وبعدين اضغط دمج. لو دمجت ملفات المراكز قبلها هتتجمع معاها.</p>
+<p>رفع مساحى: <input type=&quot;file&quot; class=&quot;lf&quot; data-k=&quot;0&quot; multiple accept=&quot;.xlsx,.xls,.crdownload&quot;></p><p>تحديد منسوب: <input type=&quot;file&quot; class=&quot;lf&quot; data-k=&quot;1&quot; multiple accept=&quot;.xlsx,.xls,.crdownload&quot;></p><p>كشف مرافق: <input type=&quot;file&quot; class=&quot;lf&quot; data-k=&quot;2&quot; multiple accept=&quot;.xlsx,.xls,.crdownload&quot;></p><button id=&quot;mergeLocal&quot; class=&quot;primary&quot;>دمج</button></details></section>
+<div id=&quot;mergeOut&quot; aria-live=&quot;polite&quot;></div>
+</main>
+<script src=&quot;https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js&quot;></script><script>let downloadsStartedAt=0;const TECH_CENTERS=[
+[&quot;601&quot;,&quot;ديوان عام المنيا&quot;],[&quot;602&quot;,&quot;مدينة المنيا&quot;],[&quot;603&quot;,&quot;مركز ومدينة ملوي&quot;],
+[&quot;604&quot;,&quot;مركز ومدينة مغاغة&quot;],[&quot;605&quot;,&quot;مركز ومدينة بني مزار&quot;],[&quot;606&quot;,&quot;مركز ومدينة العدوة&quot;],
+[&quot;607&quot;,&quot;مركز ومدينة ديرمواس&quot;],[&quot;608&quot;,&quot;مركز ومدينة أبو قرقاص&quot;],[&quot;609&quot;,&quot;مركز ومدينة سمالوط&quot;],
+[&quot;610&quot;,&quot;مركز ومدينة مطاي&quot;],[&quot;2053&quot;,&quot;الوحده المحليه عطف حيدر&quot;],[&quot;2054&quot;,&quot;الوحده المحليه الشيخ مسعود&quot;],
+[&quot;2055&quot;,&quot;الوحده المحليه تل بني عمران&quot;],[&quot;2056&quot;,&quot;الوحده المحليه بني حرام&quot;],[&quot;2057&quot;,&quot;الوحده المحليه دروة&quot;],
+[&quot;2058&quot;,&quot;الوحده المحليه معصرة ملوي&quot;],[&quot;2059&quot;,&quot;الوحده المحليه نواي&quot;],[&quot;2060&quot;,&quot;الوحدة المحلية الصفانية&quot;],
+[&quot;2061&quot;,&quot;الوحدة المحلية بني عامر&quot;],[&quot;2062&quot;,&quot;الوحدة المحلية دلجا&quot;],[&quot;2064&quot;,&quot;الوحده المحليه ابشادات&quot;],
+[&quot;2065&quot;,&quot;الوحده المحليه تنده&quot;],[&quot;2067&quot;,&quot;الوحدة المحلية أبا الوقف&quot;],[&quot;2068&quot;,&quot;الوحدة المحلية طنبدي&quot;],
+[&quot;2069&quot;,&quot;مجلس قروى بنى عبيد&quot;],[&quot;2070&quot;,&quot;الوحدة المحلية بني موسي&quot;],[&quot;2071&quot;,&quot;الوحدة المحلية جريس&quot;],
+[&quot;2072&quot;,&quot;الوحدة المحلية برطباط&quot;],[&quot;2073&quot;,&quot;الوحدة المحلية اتليدم&quot;],[&quot;2074&quot;,&quot;الوحدة المحلية ابيوها&quot;],
+[&quot;2075&quot;,&quot;الوحدة المحلية ابوقرقاص البلد&quot;],[&quot;2076&quot;,&quot;الوحدة المحلية قلندول&quot;],[&quot;2077&quot;,&quot;الوحده المحليه الروضة&quot;],
+[&quot;2078&quot;,&quot;الوحده المحليه كفر خزام&quot;],[&quot;2079&quot;,&quot;الوحدة المحلية نزلة اسمنت&quot;],[&quot;2080&quot;,&quot;الوحدة المحلية بني حسن الشروق&quot;],
+[&quot;2081&quot;,&quot;الوحدة المحلية نزلة البدرمان&quot;],[&quot;2082&quot;,&quot;الوحدة المحلية نزلة البدرمان (2)&quot;],
+[&quot;2083&quot;,&quot;الوحدة المحلية تونه الجبل&quot;],[&quot;2095&quot;,&quot;الوحدة المحلية شارونة&quot;],[&quot;2096&quot;,&quot;الوحدة المحلية بشم البصل البحرية&quot;],
+[&quot;2097&quot;,&quot;الوحدة المحلية ميانه الوقف&quot;],[&quot;2098&quot;,&quot;الوحدة المحلية دير البرشا&quot;]
+];
+(()=>{const $=i=>document.getElementById(i);
+const HOST='http://192.168.1.35/Reports/ReportsManager.aspx?ReportName=Treasury_revenue_details_updated&amp;MAINREPCSTR=TRUE&amp;P_USERIDRep=20139086&amp;p_orgid={ID}&amp;export_type=ExcelWorkbook&amp;P_ORGTYPE=2&amp;P_PARENT_ORGID={ID}&amp;P_REC_ORGSTRUCT=485&amp;P_ORG_CHILDREN_ID=-1&amp;Root_OrgId=600&amp;Repid=11689&amp;P_FROM={FROM}&amp;P_TO={TO}&amp;P_CHACHIER_EMPS=-1&amp;P_CUSTOMERID=&amp;P_ESAL_NO_FROM=-1&amp;P_ESAL_NO_TO=-1&amp;P_Payment_Type=-1&amp;P_TREASURY_NO=-1&amp;P_REQID=53';
+let saved;try{saved=JSON.parse(localStorage.getItem('centerSel')||'null')}catch(e){saved=null}
+const grid=$('centerGrid');
+grid.innerHTML=TECH_CENTERS.map(([id,name])=>{
+  const checked=(!saved||saved.includes(id))?'checked':'';
+  return `<label class=&quot;chip&quot;><input type=&quot;checkbox&quot; class=&quot;cchk&quot; value=&quot;${id}&quot; ${checked}>${name}<span>${id}</span></label>`;
+}).join('');
+function saveSel(){try{localStorage.setItem('centerSel',JSON.stringify(getSel()))}catch(e){}}
+function getSel(){return[...grid.querySelectorAll('.cchk:checked')].map(c=>c.value)}
+grid.addEventListener('change',saveSel);
+$('selAll').onclick=()=>{grid.querySelectorAll('.cchk').forEach(c=>c.checked=true);saveSel();};
+$('selNone').onclick=()=>{grid.querySelectorAll('.cchk').forEach(c=>c.checked=false);saveSel();};
+const ymd=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+$('from').value=$('to').value=ymd(new Date());
+const dmy=v=>v.split('-').reverse().join('/');
+let stop=false;
+$('stop2').onclick=()=>stop=true;
+$('go2').onclick=async()=>{downloadsStartedAt||=Date.now();
+  const ids=getSel();const f=$('from').value,t=$('to').value;
+  if(!ids.length)return alert('اختر مركز واحد على الأقل');
+  if(!f||!t||f>t)return alert('راجع الفترة من / إلى');
+  const w=window.open('about:blank','dl');
+  if(!w)return alert('اسمح بالنوافذ المنبثقة للصفحة دي');
+  stop=false;$('go2').disabled=true;
+  const wait=Math.max(3,+$('sec2').value||8)*1000;
+  for(let i=0;i<ids.length&amp;&amp;!stop;i++){
+    const name=TECH_CENTERS.find(c=>c[0]===ids[i])[1];
+    $('st2').textContent='جاري طلب: '+name+' ('+(i+1)+' من '+ids.length+')';
+    const id=ids[i];
+    w.location.href=+id<2000?HOST.replace(/{ID}/g,id).replace('{FROM}',dmy(f)).replace('{TO}',dmy(t))
+      :`http://192.168.1.175/ReportsB2B/Reports/ReportsManager.aspx?ReportName=Treasury_revenue_day_Interval_vall&amp;p_orgid=${id}&amp;P_PARENT_ORGID=-1&amp;orgid=${id}&amp;repName=Treasury_revenue_day_Interval_vall&amp;P_FROM=${dmy(f)}&amp;P_TO=${dmy(t)}&amp;P_TREASURY_NO=-1&amp;P_STRUCTLIST=-1&amp;P_STRUCTUREID=0&amp;P_CONTAINER_ID=${$('localItem').value}&amp;P_PAYMENT_TYPE=-1&amp;repId=11398&amp;export_type=ExcelWorkbook`;
+    await new Promise(r=>setTimeout(r,wait));
+  }
+  $('st2').textContent=(stop?'تم الإيقاف.':'خلصت الطلبات.')+' راجع التنزيلات وبعدين اسحب الملفات تحت.';
+  $('go2').disabled=false;
+};
+})();const KINDS=[['رفع مساحى',/رفع\s*مساح/],['تحديد منسوب',/منسوب/],['كشف مرافق',/شبكات\s*المرافق/]];
+const S=v=>String(v??'').replace(/ـ/g,'').replace(/\s+/g,' ').trim();
+const N=v=>Number(String(v??0).replace(/,/g,''))||0;
+function parseRows(rows){
+  let c=null,cur=null,out=[],n=0;
+  for(const r of rows){
+    const t=r.map(S);
+    if(t.includes('رقم المعاملة')&amp;&amp;t.includes('صاحب الشأن')){
+      c={txn:t.indexOf('رقم المعاملة'),name:t.indexOf('صاحب الشأن'),man:t.indexOf('رقم الايصال اليدوي'),date:t.indexOf('تاريح التحصيل'),center:t.indexOf('اسم الخزينة'),m:t.indexOf('م'),cashier:t.findIndex(v=>v.startsWith('المحصل')),pay:t.indexOf('نوع الدفع')};cur=null;continue;}
+    if(!c)continue;
+    if(/^\d+$/.test(t[c.m])&amp;&amp;t[c.txn]){n++;cur={txn:r[c.txn],name:t[c.name],man:r[c.man],date:t[c.date],center:t[c.center],cashier:t[c.cashier]||'',pay:t[c.pay]||''};continue;}
+    const i=t.indexOf('اسم البند');if(i>=0)continue;
+    if(cur&amp;&amp;t[1]){const k=KINDS.findIndex(x=>x[1].test(t[1]));if(k>=0&amp;&amp;N(r[0]))out.push({...cur,k,item:t[1],val:N(r[0])});}
+  }
+  return {out,n,ok:!!c};
+}
+// تقرير الوحدة المحلية: العناوين مترحّلة عن الداتا، فبنقرا الخلايا المليانة حوالين التاريخ
+function parseLocal(rows,k){
+  const out=[];let pay='';
+  for(const r of rows){
+    if(S(r[1])==='نوع الدفع'){pay=S(r[0]);continue;}
+    const txn=S(r[4]);
+    if(!/^\d{10,}$/.test(txn)||!N(r[1]))continue;
+    const unit=TECH_CENTERS.find(x=>x[0]===txn.slice(0,4))||TECH_CENTERS.find(x=>x[0]===txn.slice(0,3));
+    out.push({txn,pay,cashier:r[0],name:r[2],date:r[3],center:unit?unit[1]:'',k,item:KINDS[k][0],val:N(r[1])});
+  }
+  return {out,n:out.length,ok:true};
+}
+const serial=v=>{
+  const s=S(v);if(/^\d{5}(\.\d+)?$/.test(s))return Math.floor(+s);
+  let m=/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/.exec(s),y,mo,d;
+  if(m)[,y,mo,d]=m;else if(m=/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/.exec(s))[,d,mo,y]=m;else return null;
+  return Date.UTC(y,mo-1,d)/864e5+25569;
+};
+// نفس شكل تقرير المنظومة: قسم لكل نوع دفع بإجماليه، ثم الإجمالي العام ووقت الطباعة
+function reportSheet(l){
+  const aoa=[],money='0.00_);(0.00)',day='\\ yyyy\\/mm\\/dd';
+  const num=(v,z)=>({t:'n',v,z});
+  const total=v=>aoa.push([num(v,money),'الإجمالى']);
+  const sum=a=>Math.round(a.reduce((t,x)=>t+x.val,0)*100)/100;
+  for(const pay of [...new Set(l.map(x=>x.pay||''))]){
+    const g=l.filter(x=>(x.pay||'')===pay);
+    aoa.push([pay,'نوع الدفع','المحصــل','القيمة','اسم المواطن','التاريخ','المعاملة']);
+    for(const x of g){const d=serial(x.date);aoa.push([x.cashier||'',num(x.val,money),x.name,d?num(d,day):S(x.date),/^\d+$/.test(S(x.txn))?num(+x.txn,'0_);(0)'):S(x.txn)]);}
+    total(sum(g));
+  }
+  total(sum(l));
+  const now=new Date(),local=(now-now.getTimezoneOffset()*6e4)/864e5+25569;
+  aoa.push([num(Math.floor(local),day),num(local%1,'hh\\:mm\\:ss AM/PM'),'وقت الطباعة','Page -1 of 1']);
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:6.9}];
+  return ws;
+}
+function buildSeparate(XLSX,files){
+  const seen=new Set(),all=[],info=[];
+  for(const f of files){
+    let p=f.kind==null?parseRows(f.rows):parseLocal(f.rows,f.kind);
+    const unsorted=f.kind==null&amp;&amp;!p.ok&amp;&amp;parseLocal(f.rows,0).n>0;let add=0,dup=0;const keys=[];
+    const detectedCenter=p.out[0]?.center||'';
+    for(const x of p.out){const key=x.txn+'|'+x.item+'|'+x.val;if(seen.has(key)){dup++;continue}keys.push(key);all.push(x);add++;}
+    keys.forEach(k=>seen.add(k));
+    info.push([detectedCenter||f.name,p.n,add,dup,f.bad?'ملف ناقص أو تالف، نزّله تاني':unsorted?'ملف وحدة محلية: اختاره في خانة البند بتاعه':p.ok?(p.n?'تم':'لا توجد طلبات'):'الملف ليس بنفس شكل التقرير']);
+  }
+  const kinds=KINDS.map(([name],k)=>{
+    const l=all.filter(x=>x.k===k);
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,reportSheet(l),'Sheet1');
+    return {name,wb,count:l.length,total:l.reduce((a,x)=>a+x.val,0)};
+  });
+  return {kinds,info};
+}
+function folderName(){
+  const n=new Date(),p=v=>String(v).padStart(2,'0');
+  return `خزنة ${p(n.getDate())}-${p(n.getMonth()+1)}-${n.getFullYear()}`;
+}
+// ZIP من غير ضغط، بأسماء UTF-8 علشان العربي ما يبوظش
+function makeZip(files){
+  const table=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&amp;1?0xEDB88320^(n>>>1):n>>>1;return n>>>0;});
+  const crc=d=>{let c=~0;for(const x of d)c=table[(c^x)&amp;255]^(c>>>8);return ~c>>>0;};
+  const rec=a=>{const out=[];for(const [v,len] of a)for(let i=0;i<len;i++)out.push((v>>>(8*i))&amp;255);return new Uint8Array(out);};
+  const now=new Date(),time=now.getHours()<<11|now.getMinutes()<<5|now.getSeconds()>>1,date=(now.getFullYear()-1980)<<9|(now.getMonth()+1)<<5|now.getDate();
+  const parts=[],central=[];let off=0,csize=0;
+  for(const [name,data] of files){
+    const nm=new TextEncoder().encode(name),c=crc(data);
+    const common=[[20,2],[0x800,2],[0,2],[time,2],[date,2],[c,4],[data.length,4],[data.length,4],[nm.length,2],[0,2]];
+    const local=rec([[0x04034b50,4],...common]);
+    const cen=rec([[0x02014b50,4],[20,2],...common,[0,2],[0,2],[0,2],[0,4],[off,4]]);
+    parts.push(local,nm,data);central.push(cen,nm);
+    off+=local.length+nm.length+data.length;csize+=cen.length+nm.length;
+  }
+  const end=rec([[0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[csize,4],[off,4],[0,2]]);
+  return new Blob([...parts,...central,end],{type:'application/zip'});
+}
+async function saveFolder(kinds,asZip){
+  if(!kinds.some(k=>k.count))return 'مفيش بيانات للحفظ';
+  const folder=folderName();
+  const files=kinds.map(k=>[k.name.replace(/\s+/g,'_')+'.xlsx',new Uint8Array(XLSX.write(k.wb,{type:'array',bookType:'xlsx'}))]);
+  if(!asZip&amp;&amp;window.showDirectoryPicker){
+    const root=await window.showDirectoryPicker({mode:'readwrite'});
+    const dir=await root.getDirectoryHandle(folder,{create:true});
+    for(const [name,data] of files){const w=await (await dir.getFileHandle(name,{create:true})).createWritable();await w.write(data);await w.close();}
+    return '✅ تم حفظ '+files.length+' ملفات في فولدر: '+folder;
+  }
+  const blob=makeZip(files.map(([n,d])=>[folder+'/'+n,d]));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=folder+'.zip';a.click();
+  return '✅ نزل ملف مضغوط باسم '+folder+'.zip';
+}
+(()=>{
+async function readXlsxFiles(fileObjs){
+  const out=[];
+  for(const f of fileObjs){
+    try{const w=XLSX.read(await f.arrayBuffer());out.push({name:f.name,rows:w.SheetNames.flatMap(s=>XLSX.utils.sheet_to_json(w.Sheets[s],{header:1,defval:''}))});}
+    catch(e){out.push({name:f.name,rows:[],bad:true});}
+  }
+  return out;
+}
+// بينسخ الملف بالاسم الصحيح، وما بيمسحش القديم غير بعد ما النسخة تتكتب كاملة
+document.getElementById('fixNames').onclick=async()=>{
+  if(!window.showDirectoryPicker)return alert('المتصفح ده مش بيدعم تغيير الأسماء، استخدم fix_names.bat');
+  try{
+    const dir=await window.showDirectoryPicker({mode:'readwrite'});
+    const list=[];
+    for await(const [name,hd] of dir.entries())if(hd.kind==='file'&amp;&amp;/\.xlsx?\.crdownload$/i.test(name))list.push([name,hd]);
+    let done=0,failed=0;
+    for(const [name,hd] of list){
+      try{
+        const target=name.replace(/\.crdownload$/i,'');
+        const exists=await dir.getFileHandle(target).then(()=>true,e=>e.name!=='NotFoundError');
+        if(exists)throw new Error('exists');
+        const data=await (await hd.getFile()).arrayBuffer();
+        XLSX.read(data);
+        const nh=await dir.getFileHandle(target,{create:true});
+        const w=await nh.createWritable();await w.write(data);await w.close();
+        if((await nh.getFile()).size!==data.byteLength)throw new Error('size');
+        await dir.removeEntry(name);done++;
+      }catch(e){failed++;}
+    }
+    alert(list.length?'اتصحح '+done+' ملف'+(failed?' ، وما اتصححش '+failed:''):'مفيش ملفات .crdownload في الفولدر ده');
+  }catch(e){if(e.name!=='AbortError')alert('خطأ: '+e.message);}
+};
+function esc(s){return String(s).replace(/[&amp;<>]/g,c=>({'&amp;':'&amp;amp;','<':'&amp;lt;','>':'&amp;gt;'}[c]));}
+function tableHtml(a){return '<table>'+a.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</table>';}
+let mainFiles=[];
+document.getElementById('mergeLocal').onclick=()=>{
+  if(!mainFiles.length&amp;&amp;![...document.querySelectorAll('.lf')].some(e=>e.files.length))return alert('اختار ملفات الأول');
+  runMerge(mainFiles);
+};
+async function runMerge(fileObjs){
+  const o=document.getElementById('mergeOut');
+  o.innerHTML='<p>⏳ جاري القراءة والدمج...</p>';
+  mainFiles=fileObjs;
+  const files=await readXlsxFiles(fileObjs);
+  for(const el of document.querySelectorAll('.lf'))
+    files.push(...(await readXlsxFiles([...el.files])).map(x=>({...x,kind:+el.dataset.k})));
+  const r=buildSeparate(XLSX,files);
+  const bad=files.filter(x=>x.bad).map(x=>esc(x.name));
+  const money=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const count=r.kinds.reduce((a,k)=>a+k.count,0),total=r.kinds.reduce((a,k)=>a+k.total,0);
+  const colors=['#0f766e','#2563eb','#d97706'];
+  o.innerHTML=(bad.length?'<p class=&quot;note&quot;><b>ملفات ما اتقرتش ومش داخلة في الإجمالي: '+bad.join(' ، ')+'</b></p>':'')
+    +'<div class=&quot;stats&quot;><div class=&quot;stat hero&quot;><span>إجمالي المتحصلات (جنيه)</span><strong>'+money(total)+'</strong><span>'+count+' طلب · '+(files.length-bad.length)+' ملف مقروء</span></div>'
+    +r.kinds.map((k,i)=>'<div class=&quot;stat&quot; style=&quot;--c:'+colors[i]+'&quot;><span>'+k.name+'</span><strong>'+money(k.total)+'</strong><span>'+k.count+' طلب</span></div>').join('')+'</div>'
+    +'<div class=&quot;card&quot;><h3><b>3</b>تنزيل تقارير الخزنة</h3><p class=&quot;mut&quot;>هيتعمل فولدر باسم «'+folderName()+'» جوه المكان اللي تختاره، وفيه التلات ملفات.</p>'
+    +'<div class=&quot;row&quot;><button id=&quot;save&quot; class=&quot;primary big&quot;>⬇ تنزيل الملفات</button><button id=&quot;saveZip&quot;>تنزيل ZIP</button></div><p id=&quot;saveSt&quot; role=&quot;status&quot;></p>'
+    +'<details><summary>تفاصيل كل ملف</summary><div class=&quot;tw&quot;>'
+    +tableHtml([['المركز (من داخل الملف)','طلبات عامة','مستخرج','مكرر','الحالة'],...r.info])+'</div></details></div>';
+  const say=m=>document.getElementById('saveSt').textContent=m;
+  const run=zip=>saveFolder(r.kinds,zip).then(m=>say(m)).catch(e=>say(e.name==='AbortError'?'ما اتحفظش حاجة. لو المتصفح رفض الفولدر، اختار فولدر عادي (مش التنزيلات نفسه) أو استخدم «تنزيل ZIP».':'خطأ في الحفظ: '+e.message));
+  document.getElementById('save').onclick=()=>run(false);
+  document.getElementById('saveZip').onclick=()=>run(true);
+  o.scrollIntoView({behavior:'smooth'});
+}
+// اختيار المجلد بخانة ملفات عادية: بتقبل أي فولدر (حتى التنزيلات) وأي متصفح
+const folderInput=document.createElement('input');
+folderInput.type='file';folderInput.multiple=true;folderInput.webkitdirectory=true;folderInput.id='folderInput';folderInput.hidden=true;
+document.body.appendChild(folderInput);
+document.getElementById('mergeFromFolder').onclick=()=>{folderInput.value='';folderInput.click();};
+folderInput.onchange=async()=>{
+  const o=document.getElementById('mergeOut');
+  try{
+    // ملفات الفولدر نفسه بس، من غير الفولدرات اللي جواه (علشان ملفات أيام قديمة أو فولدر الخزنة ما تتجمعش)
+    const excel=[...folderInput.files].filter(f=>f.webkitRelativePath.split('/').length<=2&amp;&amp;/\.(xlsx|xls)(\.crdownload)?$/i.test(f.name)&amp;&amp;!f.name.startsWith('~$'));
+    const files=excel.filter(f=>!downloadsStartedAt||f.lastModified>=downloadsStartedAt-120000);
+    const old=excel.length-files.length;
+    if(!files.length){
+      o.innerHTML='<p><b>'+(old?'كل ملفات الإكسل في الفولدر ('+old+') أقدم من وقت التنزيل، فما اتجمعتش. حدّث الصفحة واختار الفولدر تاني.':'مفيش ملفات إكسل في الفولدر ده نفسه. لو الملفات جوه فولدر داخلي اختاره هو.')+'</b></p>';
+    }else{
+      await runMerge(files);
+      if(old)o.insertAdjacentHTML('afterbegin','<p><b>تنبيه: '+old+' ملف أقدم من وقت التنزيل وما دخلوش في الإجمالي.</b></p>');
+    }
+  }catch(e){o.innerHTML='<p><b>خطأ: '+esc(e.message)+'</b></p>';}
+  o.scrollIntoView({behavior:'smooth'});
+};
+document.getElementById('mergeFromInput').onchange=async(e)=>{
+  const files=[...e.target.files];if(!files.length)return;
+  await runMerge(files);
+};
+})();</script></html>"></iframe>
       </div>
 
       <!-- UPLOAD PAGE -->
