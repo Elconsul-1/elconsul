@@ -866,7 +866,7 @@ main{margin-top:0;padding-top:16px}
 <p class=&quot;mut&quot; id=&quot;selInfo&quot;></p>
 <div id=&quot;customBox&quot; hidden><div class=&quot;row&quot;><button id=&quot;selAll&quot;>تحديد الكل</button><button id=&quot;selNone&quot;>إلغاء التحديد</button></div>
 <div id=&quot;centerGrid&quot;></div></div>
-<div class=&quot;row&quot;><label>من <input type=&quot;text&quot; id=&quot;from&quot; dir=&quot;ltr&quot; placeholder=&quot;يوم/شهر/سنة&quot; inputmode=&quot;numeric&quot; style=&quot;width:110px&quot;><button type=&quot;button&quot; data-pick=&quot;from&quot;>📅</button><input type=&quot;date&quot; id=&quot;fromPick&quot; tabindex=&quot;-1&quot; style=&quot;width:0;height:0;opacity:0;border:0;padding:0&quot;></label><label>إلى <input type=&quot;text&quot; id=&quot;to&quot; dir=&quot;ltr&quot; placeholder=&quot;يوم/شهر/سنة&quot; inputmode=&quot;numeric&quot; style=&quot;width:110px&quot;><button type=&quot;button&quot; data-pick=&quot;to&quot;>📅</button><input type=&quot;date&quot; id=&quot;toPick&quot; tabindex=&quot;-1&quot; style=&quot;width:0;height:0;opacity:0;border:0;padding:0&quot;></label><label>أقصى انتظار لكل ملف (ثانية) <input type=&quot;number&quot; id=&quot;sec2&quot; value=&quot;180&quot; min=&quot;10&quot; style=&quot;width:80px&quot;></label></div>
+<div class=&quot;row&quot;><label>من <input type=&quot;text&quot; id=&quot;from&quot; dir=&quot;ltr&quot; placeholder=&quot;يوم/شهر/سنة&quot; inputmode=&quot;numeric&quot; style=&quot;width:110px&quot;><button type=&quot;button&quot; data-pick=&quot;from&quot;>📅</button><input type=&quot;date&quot; id=&quot;fromPick&quot; tabindex=&quot;-1&quot; style=&quot;width:0;height:0;opacity:0;border:0;padding:0&quot;></label><label>إلى <input type=&quot;text&quot; id=&quot;to&quot; dir=&quot;ltr&quot; placeholder=&quot;يوم/شهر/سنة&quot; inputmode=&quot;numeric&quot; style=&quot;width:110px&quot;><button type=&quot;button&quot; data-pick=&quot;to&quot;>📅</button><input type=&quot;date&quot; id=&quot;toPick&quot; tabindex=&quot;-1&quot; style=&quot;width:0;height:0;opacity:0;border:0;padding:0&quot;></label><label id=&quot;chunkBox&quot; hidden>قسّم فترة الطلبات كل (يوم) <input type=&quot;number&quot; id=&quot;chunk&quot; value=&quot;5&quot; min=&quot;1&quot; style=&quot;width:70px&quot;></label><label>أقصى انتظار لكل ملف (ثانية) <input type=&quot;number&quot; id=&quot;sec2&quot; value=&quot;180&quot; min=&quot;10&quot; style=&quot;width:80px&quot;></label></div>
 <div class=&quot;row&quot;><small>الوحدات المحلية بتنزل بالبنود الثلاثة تلقائي (ملف لكل بند).</small></div>
 <div class=&quot;row next&quot;><button class=&quot;primary&quot; data-go=&quot;1&quot;>التالي: تسجيل الدخول ←</button></div>
 </div>
@@ -981,7 +981,7 @@ const toIso=v=>{const m=/^\s*(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})\s*$/.exec(v);if
 $('from').value=$('to').value=dmy(ymd(new Date()));
 document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const id=b.dataset.pick,p=$(id+'Pick');p.value=toIso($(id).value);p.onchange=()=>{if(p.value)$(id).value=dmy(p.value);};p.showPicker();});
 let reportType='treasury';
-$('types').querySelectorAll('button').forEach(b=>b.onclick=()=>{reportType=b.dataset.type;$('types').querySelectorAll('button').forEach(x=>x.classList.toggle('primary',x===b));});
+$('types').querySelectorAll('button').forEach(b=>b.onclick=()=>{reportType=b.dataset.type;$('types').querySelectorAll('button').forEach(x=>x.classList.toggle('primary',x===b));$('chunkBox').hidden=reportType!=='requests';});
 const REQ='http://192.168.1.37/Reports/ReportsManager.aspx?ReportName=Instances_Detail_REP&amp;MAINREPCSTR=TRUE&amp;P_USERIDRep=20139128&amp;p_orgid={ID}&amp;export_type=ExcelWorkbook&amp;P_ORGTYPE=1&amp;P_PARENT_ORGID=600&amp;P_REC_ORGSTRUCT=539&amp;Root_OrgId=600&amp;Repid=64&amp;P_FROM={FROM}&amp;P_TO={TO}&amp;P_REQALLID=53&amp;P_STATUS=-1&amp;P_ORG_CHILDREN_ID={ID}&amp;P_Lus=-1&amp;P_STRUCTLIST=&amp;P_STRUCTUREID=-1&amp;Lus_Type_Id=-1&amp;P_STRUCTLIST_txt=&amp;P_ROLEID=-1';
 let stop=false;
 $('stop2').onclick=()=>stop=true;
@@ -1057,11 +1057,17 @@ const startDownloads=async()=>{
   $('got').textContent='';stat('s_dl',0);
   const limit=Math.max(10,+$('sec2').value||90)*1000;
   // المركز ملف واحد، والوحدة المحلية ملف لكل بند
+  // تقرير الطلبات بيقع (500) مع الفترة الطويلة، فبنقسمها
+  const parts=[];
+  if(reportType==='requests'){
+    const step=Math.max(1,Math.floor(+$('chunk').value)||1),DAY=864e5,end=Date.parse(t),iso=x=>new Date(x).toISOString().slice(0,10);
+    for(let a=Date.parse(f);a<=end;a+=step*DAY)parts.push([iso(a),iso(Math.min(a+(step-1)*DAY,end))]);
+  }else parts.push([f,t]);
   const perItem=id=>reportType==='treasury'&amp;&amp;+id>=2000;
   const city=ids.filter(id=>!perItem(id)).map(id=>({id,kind:-1}));
   const unitIds=ids.filter(perItem);
-  const jobs=city.concat(...ITEMS.map((x,kind)=>unitIds.map(id=>({id,kind}))));
-  const label=j=>TECH_CENTERS.find(c=>c[0]===j.id)[1]+(j.kind<0?'':' - '+ITEMS[j.kind][1]);
+  const jobs=city.concat(...ITEMS.map((x,kind)=>unitIds.map(id=>({id,kind})))).flatMap(j=>parts.map(([from,to])=>({...j,from,to})));
+  const label=j=>TECH_CENTERS.find(c=>c[0]===j.id)[1]+(j.kind<0?'':' - '+ITEMS[j.kind][1])+(parts.length>1?' ('+dmy(j.from)+' - '+dmy(j.to)+')':'');
   const failed=[];$('missing').innerHTML='';
   let done=0,saved=0;progress('p1',0,jobs.length);
   while(done<jobs.length&amp;&amp;!stop){
@@ -1070,7 +1076,7 @@ const startDownloads=async()=>{
     while(batch.length<wins.length&amp;&amp;done+batch.length<jobs.length&amp;&amp;jobs[done+batch.length].kind===jobs[done].kind)batch.push(jobs[done+batch.length]);
     $('st2').textContent='جاري تحميل: '+batch.map(label).join('، ');
     const before=day?new Set((await listDl()).map(x=>baseName(x.name))):null,asked=Date.now();
-    batch.forEach((j,i)=>wins[i].location.href=reportUrl(j.id,j.kind,f,t));
+    batch.forEach((j,i)=>wins[i].location.href=reportUrl(j.id,j.kind,j.from,j.to));
     if(!day){await sleep(8000);done+=batch.length;progress('p1',done,jobs.length);continue;}
     const got=new Set(),seenAt=new Map();
     while(!stop&amp;&amp;got.size<batch.length){
