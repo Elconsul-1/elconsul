@@ -948,7 +948,7 @@ const TECH_CENTERS=[
 [&quot;2097&quot;,&quot;الوحدة المحلية ميانه الوقف&quot;],[&quot;2098&quot;,&quot;الوحدة المحلية دير البرشا&quot;]
 ];
 (()=>{const $=i=>document.getElementById(i);
-const HOST='http://192.168.1.35/Reports/ReportsManager.aspx?ReportName=Treasury_revenue_details_updated&amp;MAINREPCSTR=TRUE&amp;P_USERIDRep=20139086&amp;p_orgid={ID}&amp;export_type=ExcelWorkbook&amp;P_ORGTYPE=2&amp;P_PARENT_ORGID={ID}&amp;P_REC_ORGSTRUCT=485&amp;P_ORG_CHILDREN_ID=-1&amp;Root_OrgId=600&amp;Repid=11689&amp;P_FROM={FROM}&amp;P_TO={TO}&amp;P_CHACHIER_EMPS=-1&amp;P_CUSTOMERID=&amp;P_ESAL_NO_FROM=-1&amp;P_ESAL_NO_TO=-1&amp;P_Payment_Type=-1&amp;P_TREASURY_NO=-1&amp;P_REQID=53';
+const HOST='http://192.168.1.37/Reports/ReportsManager.aspx?ReportName=Treasury_revenue_details_updated&amp;MAINREPCSTR=TRUE&amp;P_USERIDRep=20139086&amp;p_orgid={ID}&amp;export_type=ExcelWorkbook&amp;P_ORGTYPE=2&amp;P_PARENT_ORGID={ID}&amp;P_REC_ORGSTRUCT=485&amp;P_ORG_CHILDREN_ID=-1&amp;Root_OrgId=600&amp;Repid=11689&amp;P_FROM={FROM}&amp;P_TO={TO}&amp;P_CHACHIER_EMPS=-1&amp;P_CUSTOMERID=&amp;P_ESAL_NO_FROM=-1&amp;P_ESAL_NO_TO=-1&amp;P_Payment_Type=-1&amp;P_TREASURY_NO=-1&amp;P_REQID=53';
 let saved;try{saved=JSON.parse(localStorage.getItem('centerSel')||'null')}catch(e){saved=null}
 const grid=$('centerGrid');
 grid.innerHTML=TECH_CENTERS.map(([id,name])=>{
@@ -1044,7 +1044,7 @@ const startDownloads=async()=>{
   }
 };
 // خطوات ما قبل التنزيل: تسجيل الدخول ثم اختيار الفولدر
-const LOGINS=[['المدينة والمراكز','http://192.168.1.35/Default2.aspx'],['الوحدات المحلية','http://192.168.1.175/#/login']];
+const LOGINS=[['المدينة والمراكز','http://192.168.1.37/Default2.aspx'],['الوحدات المحلية','http://192.168.1.175/#/login']];
 function step(html){$('flow').innerHTML=html;$('flow').hidden=false;}
 LOGINS.forEach(([,url],i)=>$('login'+i).onclick=()=>window.open(url,'login'+i));
 const manualStart=(msg)=>{
