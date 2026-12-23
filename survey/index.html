@@ -861,17 +861,18 @@ main{margin-top:0;padding-top:16px}
 <button data-s=&quot;4&quot;><b>5</b>حفظ التقارير</button>
 </nav>
 <div class=&quot;pane&quot;>
+<div class=&quot;row&quot; id=&quot;types&quot;><b>التقرير:</b><button data-type=&quot;treasury&quot; class=&quot;primary&quot;>تقرير الخزنة</button><button data-type=&quot;requests&quot;>تقرير الطلبات</button></div>
 <div class=&quot;row&quot; id=&quot;modes&quot;><button data-mode=&quot;cities&quot;>المدن (9)</button><button data-mode=&quot;units&quot;>الوحدات القروية</button><button data-mode=&quot;all&quot;>الكل (مدن ووحدات)</button><button data-mode=&quot;custom&quot;>مراكز محددة</button></div>
 <p class=&quot;mut&quot; id=&quot;selInfo&quot;></p>
 <div id=&quot;customBox&quot; hidden><div class=&quot;row&quot;><button id=&quot;selAll&quot;>تحديد الكل</button><button id=&quot;selNone&quot;>إلغاء التحديد</button></div>
 <div id=&quot;centerGrid&quot;></div></div>
-<div class=&quot;row&quot;><label>من <input type=&quot;date&quot; id=&quot;from&quot;></label><label>إلى <input type=&quot;date&quot; id=&quot;to&quot;></label><label>أقصى انتظار لكل ملف (ثانية) <input type=&quot;number&quot; id=&quot;sec2&quot; value=&quot;90&quot; min=&quot;10&quot; style=&quot;width:80px&quot;></label></div>
+<div class=&quot;row&quot;><label>من <input type=&quot;text&quot; id=&quot;from&quot; dir=&quot;ltr&quot; placeholder=&quot;يوم/شهر/سنة&quot; inputmode=&quot;numeric&quot; style=&quot;width:110px&quot;><button type=&quot;button&quot; data-pick=&quot;from&quot;>📅</button><input type=&quot;date&quot; id=&quot;fromPick&quot; tabindex=&quot;-1&quot; style=&quot;width:0;height:0;opacity:0;border:0;padding:0&quot;></label><label>إلى <input type=&quot;text&quot; id=&quot;to&quot; dir=&quot;ltr&quot; placeholder=&quot;يوم/شهر/سنة&quot; inputmode=&quot;numeric&quot; style=&quot;width:110px&quot;><button type=&quot;button&quot; data-pick=&quot;to&quot;>📅</button><input type=&quot;date&quot; id=&quot;toPick&quot; tabindex=&quot;-1&quot; style=&quot;width:0;height:0;opacity:0;border:0;padding:0&quot;></label><label>أقصى انتظار لكل ملف (ثانية) <input type=&quot;number&quot; id=&quot;sec2&quot; value=&quot;180&quot; min=&quot;10&quot; style=&quot;width:80px&quot;></label></div>
 <div class=&quot;row&quot;><small>الوحدات المحلية بتنزل بالبنود الثلاثة تلقائي (ملف لكل بند).</small></div>
 <div class=&quot;row next&quot;><button class=&quot;primary&quot; data-go=&quot;1&quot;>التالي: تسجيل الدخول ←</button></div>
 </div>
 <div class=&quot;pane&quot;>
 <p>سجل دخول في الصفحتين، وارجع هنا.</p>
-<div class=&quot;row&quot;><button id=&quot;login0&quot; class=&quot;primary big&quot;>دخول المدينة</button><button id=&quot;login1&quot; class=&quot;primary big&quot;>دخول الوحدات</button></div>
+<div class=&quot;row&quot;><button id=&quot;login0&quot; class=&quot;primary big&quot;>دخول المدينة</button><button id=&quot;login1&quot; class=&quot;primary big&quot;>دخول الوحدات</button><button id=&quot;login2&quot; class=&quot;primary big&quot;>دخول الديوان العام (الطلبات)</button></div>
 <div class=&quot;row next&quot;><button class=&quot;primary&quot; data-go=&quot;2&quot;>سجلت الدخول، التالي ←</button></div>
 </div>
 <div class=&quot;pane&quot;>
@@ -950,7 +951,7 @@ const TECH_CENTERS=[
 [&quot;2097&quot;,&quot;الوحدة المحلية ميانه الوقف&quot;],[&quot;2098&quot;,&quot;الوحدة المحلية دير البرشا&quot;]
 ];
 (()=>{const $=i=>document.getElementById(i);
-const HOST='http://192.168.1.35/Reports/ReportsManager.aspx?ReportName=Treasury_revenue_details_updated&amp;MAINREPCSTR=TRUE&amp;P_USERIDRep=20139128&amp;p_orgid={ID}&amp;export_type=ExcelWorkbook&amp;P_ORGTYPE=2&amp;P_PARENT_ORGID={ID}&amp;P_REC_ORGSTRUCT=485&amp;P_ORG_CHILDREN_ID=-1&amp;Root_OrgId=600&amp;Repid=11689&amp;P_FROM={FROM}&amp;P_TO={TO}&amp;P_CHACHIER_EMPS=-1&amp;P_CUSTOMERID=&amp;P_ESAL_NO_FROM=-1&amp;P_ESAL_NO_TO=-1&amp;P_Payment_Type=-1&amp;P_TREASURY_NO=-1&amp;P_REQID=53&amp;P_Lus=-1&amp;P_STRUCTLIST=&amp;P_STRUCTUREID=-1&amp;Lus_Type_Id=-1&amp;P_STRUCTLIST_txt=';
+const HOST='http://192.168.1.37/Reports/ReportsManager.aspx?ReportName=Treasury_revenue_details_updated&amp;MAINREPCSTR=TRUE&amp;P_USERIDRep=20139128&amp;p_orgid={ID}&amp;export_type=ExcelWorkbook&amp;P_ORGTYPE=2&amp;P_PARENT_ORGID={ID}&amp;P_REC_ORGSTRUCT=485&amp;P_ORG_CHILDREN_ID=-1&amp;Root_OrgId=600&amp;Repid=11689&amp;P_FROM={FROM}&amp;P_TO={TO}&amp;P_CHACHIER_EMPS=-1&amp;P_CUSTOMERID=&amp;P_ESAL_NO_FROM=-1&amp;P_ESAL_NO_TO=-1&amp;P_Payment_Type=-1&amp;P_TREASURY_NO=-1&amp;P_REQID=53&amp;P_Lus=-1&amp;P_STRUCTLIST=&amp;P_STRUCTUREID=-1&amp;Lus_Type_Id=-1&amp;P_STRUCTLIST_txt=';
 let saved;try{saved=JSON.parse(localStorage.getItem('centerSel')||'null')}catch(e){saved=null}
 const grid=$('centerGrid');
 grid.innerHTML=TECH_CENTERS.map(([id,name])=>{
@@ -974,8 +975,14 @@ $('selNone').onclick=()=>{grid.querySelectorAll('.cchk').forEach(c=>c.checked=fa
 let startMode='cities';try{startMode=localStorage.getItem('centerMode')||'cities'}catch(e){}
 setMode(startMode);
 const ymd=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-$('from').value=$('to').value=ymd(new Date());
 const dmy=v=>v.split('-').reverse().join('/');
+const toIso=v=>{const m=/^\s*(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})\s*$/.exec(v);if(!m)return '';
+  const x=new Date(Date.UTC(+m[3],m[2]-1,+m[1]));return x.getUTCDate()===+m[1]&amp;&amp;x.getUTCMonth()===m[2]-1?x.toISOString().slice(0,10):'';};
+$('from').value=$('to').value=dmy(ymd(new Date()));
+document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const id=b.dataset.pick,p=$(id+'Pick');p.value=toIso($(id).value);p.onchange=()=>{if(p.value)$(id).value=dmy(p.value);};p.showPicker();});
+let reportType='treasury';
+$('types').querySelectorAll('button').forEach(b=>b.onclick=()=>{reportType=b.dataset.type;$('types').querySelectorAll('button').forEach(x=>x.classList.toggle('primary',x===b));});
+const REQ='http://192.168.1.37/Reports/ReportsManager.aspx?ReportName=Instances_Detail_REP&amp;MAINREPCSTR=TRUE&amp;P_USERIDRep=20139128&amp;p_orgid={ID}&amp;export_type=ExcelWorkbook&amp;P_ORGTYPE=1&amp;P_PARENT_ORGID=600&amp;P_REC_ORGSTRUCT=539&amp;Root_OrgId=600&amp;Repid=64&amp;P_FROM={FROM}&amp;P_TO={TO}&amp;P_REQALLID=53&amp;P_STATUS=-1&amp;P_ORG_CHILDREN_ID={ID}&amp;P_Lus=-1&amp;P_STRUCTLIST=&amp;P_STRUCTUREID=-1&amp;Lus_Type_Id=-1&amp;P_STRUCTLIST_txt=&amp;P_ROLEID=-1';
 let stop=false;
 $('stop2').onclick=()=>stop=true;
 let watch;
@@ -1008,11 +1015,12 @@ function watchFolder(since){
   }catch(e){if(e.name==='NotFoundError')$('got').textContent='الفولدر المختار مش موجود (اتمسح أو اتنقل أو اتغير اسمه). اضغط «تحميل» واختاره تاني.';}finally{busy=false}};
   show();watch=setInterval(show,3000);
 }
-const PARALLEL=3;
+const PARALLEL=1; // السيرفر ما بيستحملش أكتر من طلب في نفس الوقت
 const ITEMS=[['2810','رفع مساحى'],['3282','تحديد منسوب'],['3002','كشف مرافق']];
-const reportUrl=(id,kind,f,t)=>+id<2000?HOST.replace(/{ID}/g,id).replace('{FROM}',dmy(f)).replace('{TO}',dmy(t))
+const reportUrl=(id,kind,f,t)=>reportType==='requests'?REQ.replace(/{ID}/g,id).replace('{FROM}',dmy(f)).replace('{TO}',dmy(t))
+  :+id<2000?HOST.replace(/{ID}/g,id).replace('{FROM}',dmy(f)).replace('{TO}',dmy(t))
   :`http://192.168.1.175/ReportsB2B/Reports/ReportsManager.aspx?ReportName=Treasury_revenue_day_Interval_vall&amp;p_orgid=${id}&amp;P_PARENT_ORGID=-1&amp;orgid=${id}&amp;repName=Treasury_revenue_day_Interval_vall&amp;P_FROM=${dmy(f)}&amp;P_TO=${dmy(t)}&amp;P_TREASURY_NO=-1&amp;P_STRUCTLIST=-1&amp;P_STRUCTUREID=0&amp;P_CONTAINER_ID=${ITEMS[kind][0]}&amp;P_PAYMENT_TYPE=-1&amp;repId=11398&amp;export_type=ExcelWorkbook`;
-const dayName=()=>{const [y,m,d]=ymd(new Date()).split('-');return 'اكسلات '+d+'-'+m+'-'+y;};
+const dayName=()=>{const [y,m,d]=ymd(new Date()).split('-');return (reportType==='requests'?'طلبات ':'خزنة ')+d+'-'+m+'-'+y;};
 const baseName=n=>n.replace(/\.crdownload$/i,'');
 // المتصفح بينزّل في الفولدر الأساسي، وإحنا بننقل الملف لفولدر اليوم
 async function moveToDay(file,day){
@@ -1032,7 +1040,7 @@ async function moveToDay(file,day){
   }catch(e){return null;}
 }
 const startDownloads=async()=>{
-  const ids=getSel();const f=$('from').value,t=$('to').value;
+  const ids=getSel();const f=toIso($('from').value),t=toIso($('to').value);
   if(!ids.length)return alert('اختر مركز واحد على الأقل');
   if(!f||!t||f>t)return alert('راجع الفترة من / إلى');
   const wins=[],stamp=Date.now();
@@ -1049,8 +1057,9 @@ const startDownloads=async()=>{
   $('got').textContent='';stat('s_dl',0);
   const limit=Math.max(10,+$('sec2').value||90)*1000;
   // المركز ملف واحد، والوحدة المحلية ملف لكل بند
-  const city=ids.filter(id=>+id<2000).map(id=>({id,kind:-1}));
-  const unitIds=ids.filter(id=>+id>=2000);
+  const perItem=id=>reportType==='treasury'&amp;&amp;+id>=2000;
+  const city=ids.filter(id=>!perItem(id)).map(id=>({id,kind:-1}));
+  const unitIds=ids.filter(perItem);
   const jobs=city.concat(...ITEMS.map((x,kind)=>unitIds.map(id=>({id,kind}))));
   const label=j=>TECH_CENTERS.find(c=>c[0]===j.id)[1]+(j.kind<0?'':' - '+ITEMS[j.kind][1]);
   const failed=[];$('missing').innerHTML='';
@@ -1098,7 +1107,7 @@ const startDownloads=async()=>{
     $('missing').innerHTML=failed.length?'<p class=&quot;note&quot;><b>راجع الملفات دي</b></p><div class=&quot;tw&quot;><table><tr><td>الكود</td><td>المركز</td><td>السبب</td></tr>'+failed.map(x=>'<tr>'+x.map(v=>'<td>'+esc2(v)+'</td>').join('')+'</tr>').join('')+'</table></div><button id=&quot;onlyFailed&quot;>تحديد الناقص بس لإعادة التحميل</button>':(stop?'':'<p>✅ كل الملفات المطلوبة وصلت.</p>');
     if(failed.length)$('onlyFailed').onclick=()=>{const want=new Set(failed.map(x=>x[0]));grid.querySelectorAll('.cchk').forEach(c=>c.checked=want.has(c.value));setMode('custom');goStep(0);};
   }
-  $('st2').textContent=(stop?'تم الإيقاف.':'خلص التحميل.')+(wins.length<PARALLEL?' (اشتغل بنافذة '+wins.length+' بس: اسمح بالنوافذ المنبثقة للموقع)':'');
+  $('st2').textContent=(stop?'تم الإيقاف.':'خلص التحميل.')+'';
   $('go2').disabled=false;
   if(day){
     step('<p>الملفات في فولدر «'+day.name+'».</p><button id=&quot;mergeDl&quot; class=&quot;primary&quot;>دمج ملفات اليوم</button>');
@@ -1106,7 +1115,7 @@ const startDownloads=async()=>{
   }
 };
 // خطوات ما قبل التنزيل: تسجيل الدخول ثم اختيار الفولدر
-const LOGINS=[['المدينة والمراكز','http://192.168.1.35/Default2.aspx'],['الوحدات المحلية','http://192.168.1.175/#/login']];
+const LOGINS=[['المدينة والمراكز','http://192.168.1.37/Default2.aspx'],['الوحدات المحلية','http://192.168.1.175/#/login'],['الديوان العام','http://192.168.1.37/Default2.aspx']];
 function step(html){$('flow').innerHTML=html;$('flow').hidden=false;}
 LOGINS.forEach(([,url],i)=>$('login'+i).onclick=()=>window.open(url,'login'+i));
 const manualStart=(msg)=>{
@@ -1273,12 +1282,50 @@ document.getElementById('mergeLocal').onclick=()=>{
   if(!mainFiles.length&amp;&amp;![...document.querySelectorAll('.lf')].some(e=>e.files.length))return alert('اختار ملفات الأول');
   runMerge(mainFiles);
 };
+// تقرير الطلبات: هيدر واحد، والصفوف اللي فيها رقم معاملة بس
+async function mergeRequests(fileObjs){
+  let head=null,cols=null;const data=[],seen=new Set(),info=[];
+  for(const f of fileObjs){
+    let rows;
+    try{const w=XLSX.read(await f.arrayBuffer());rows=w.SheetNames.flatMap(n=>XLSX.utils.sheet_to_json(w.Sheets[n],{header:1,defval:''}));}
+    catch(e){info.push([f.name,0,'ملف تالف']);continue;}
+    const h=rows.findIndex(r=>{const x=r.map(S);return x.includes('رقم المعاملة')&amp;&amp;x.includes('مقدم الطلب');});
+    if(h<0){info.push([f.name,0,'مفيش طلبات أو مش تقرير طلبات']);continue;}
+    const names=rows[h].map(S);
+    if(!head){head=names;cols=names.map((n,i)=>n?i:-1).filter(i=>i>=0);}
+    const at=cols.map(i=>names.indexOf(head[i])),txn=names.indexOf('رقم المعاملة');let n=0;
+    for(const r of rows.slice(h+1)){
+      const key=S(r[txn]);
+      if(!/^\d{8,}$/.test(key)||seen.has(key))continue;
+      seen.add(key);data.push(at.map(i=>i<0?'':r[i]));n++;
+    }
+    info.push([f.name,n,'تم']);
+  }
+  if(!head)return false;
+  const names=cols.map(i=>head[i]);
+  const ws=XLSX.utils.aoa_to_sheet([names,...data.map((r,j)=>r.map((v,i)=>{
+    if(names[i]==='مسلسل')return j+1;
+    if(names[i].startsWith('تاريخ')){const n=serial(v);if(n)return {t:'n',v:n,z:'dd/mm/yyyy'};}
+    return String(v??'');
+  }))]);
+  ws['!cols']=names.map(n=>({wch:n==='مسلسل'?8:/مقدم|العميل|عنوان|الاجراء/.test(n)?30:18}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'الطلبات');
+  const file='طلبات '+folderName().replace(/^\S+ /,'')+'.xlsx';
+  stat('s_merged',info.filter(x=>x[2]==='تم').length);
+  document.getElementById('mergeOut').innerHTML='<p>✅ تم الدمج: '+data.length+' طلب.</p><details><summary>تفاصيل كل ملف</summary><div class=&quot;tw&quot;>'+tableHtml([['الملف','عدد الطلبات','الحالة'],...info])+'</div></details>';
+  document.getElementById('saveHint').textContent='هينزل ملف واحد باسم «'+file+'».';
+  document.getElementById('saveSt').textContent='';
+  const save=document.getElementById('save');save.disabled=false;
+  save.onclick=()=>XLSX.writeFile(wb,file);
+  return true;
+}
 async function runMerge(fileObjs){
   const o=document.getElementById('mergeOut');
   goStep(3);
   for(const id of ['save','saveZip'])document.getElementById(id).disabled=true;
   o.innerHTML='<p>⏳ جاري القراءة والدمج...</p>';
   mainFiles=fileObjs;
+  if(await mergeRequests(fileObjs))return;
   const all=fileObjs.length+[...document.querySelectorAll('.lf')].reduce((a,e)=>a+e.files.length,0);
   let read=0;const tick=()=>progress('p2',++read,all);progress('p2',0,all);
   const files=await readXlsxFiles(fileObjs,tick);
