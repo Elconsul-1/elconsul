@@ -1113,7 +1113,7 @@ const startDownloads=async()=>{
     $('st2').textContent='جاري تحميل: '+batch.map(j=>TECH_CENTERS.find(c=>c[0]===j.id)[1]).join('، ');
     const before=day?new Set((await listDl()).map(x=>baseName(x.name))):null,asked=Date.now();
     batch.forEach((j,i)=>wins[i].location.href=reportUrl(j.id,j.kind,j.from,j.to));
-    if(!day){await sleep(8000);done+=batch.length;progress('p1',doneCenters(),ids.length);continue;}
+    if(!day){$('got').textContent='⚠️ التحميل شغال من غير فولدر، فالعداد مش هيعد. وقف التحميل واختار فولدر التنزيل.';await sleep(8000);done+=batch.length;progress('p1',doneCenters(),ids.length);continue;}
     const got=new Set(),seenAt=new Map();
     while(!stop&amp;&amp;got.size<batch.length){
       await sleep(1000);
@@ -1135,6 +1135,7 @@ const startDownloads=async()=>{
         if(batch[0].kind>=0)unitKinds.set(fileKey(moved.name,moved.size),batch[0].kind);
         $('got').textContent='اتحفظ في «'+day.name+'»: '+saved+' ملف';
       }
+      if(!got.size&amp;&amp;Date.now()-asked>20000)$('got').textContent='⚠️ مفيش ملف جديد ظهر في «'+window.dlDir.name+'». اتأكد إن مكان التنزيل في المتصفح (Ctrl+J ثم الإعدادات) هو نفس الفولدر ده.';
       if(Date.now()-asked>limit)break;
     }
     if(got.size<batch.length&amp;&amp;!stop){
@@ -1152,7 +1153,7 @@ const startDownloads=async()=>{
         const res=await writeEntity(day,id,pieces,arrivedParts===jobs.filter(j=>j.id===id).length);
         if(res.saved){saved++;stat('s_dl',saved);$('got').textContent='اتحفظ في «'+day.name+'»: '+saved+' ملف';}
         if(res.none)empty.push(TECH_CENTERS.find(c=>c[0]===id)[1]);
-      }catch(e){failed.push([id,TECH_CENTERS.find(c=>c[0]===id)[1],'مقدرتش أكتب الملف: '+e.message]);}
+      }catch(e){failed.push([id,TECH_CENTERS.find(c=>c[0]===id)[1],'مقدرتش أكتب الملف: '+e.message]);$('got').textContent='⚠️ مقدرتش أكتب ملف «'+TECH_CENTERS.find(c=>c[0]===id)[1]+'»: '+e.message;}
       pieces=[];arrivedParts=0;
     }
   }
