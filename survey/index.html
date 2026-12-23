@@ -861,8 +861,10 @@ main{margin-top:0;padding-top:16px}
 <button data-s=&quot;4&quot;><b>5</b>حفظ التقارير</button>
 </nav>
 <div class=&quot;pane&quot;>
-<div class=&quot;row&quot;><button id=&quot;selAll&quot;>تحديد الكل</button><button id=&quot;selNone&quot;>إلغاء التحديد</button></div>
-<div id=&quot;centerGrid&quot;></div>
+<div class=&quot;row&quot; id=&quot;modes&quot;><button data-mode=&quot;cities&quot;>المدن (9)</button><button data-mode=&quot;units&quot;>الوحدات القروية</button><button data-mode=&quot;all&quot;>الكل (مدن ووحدات)</button><button data-mode=&quot;custom&quot;>مراكز محددة</button></div>
+<p class=&quot;mut&quot; id=&quot;selInfo&quot;></p>
+<div id=&quot;customBox&quot; hidden><div class=&quot;row&quot;><button id=&quot;selAll&quot;>تحديد الكل</button><button id=&quot;selNone&quot;>إلغاء التحديد</button></div>
+<div id=&quot;centerGrid&quot;></div></div>
 <div class=&quot;row&quot;><label>من <input type=&quot;date&quot; id=&quot;from&quot;></label><label>إلى <input type=&quot;date&quot; id=&quot;to&quot;></label><label>أقصى انتظار لكل ملف (ثانية) <input type=&quot;number&quot; id=&quot;sec2&quot; value=&quot;90&quot; min=&quot;10&quot; style=&quot;width:80px&quot;></label></div>
 <div class=&quot;row&quot;><small>الوحدات المحلية بتنزل بالبنود الثلاثة تلقائي (ملف لكل بند).</small></div>
 <div class=&quot;row next&quot;><button class=&quot;primary&quot; data-go=&quot;1&quot;>التالي: تسجيل الدخول ←</button></div>
@@ -931,7 +933,7 @@ goStep(0);
 const stat=(id,v)=>document.getElementById(id).textContent=v;
 function progress(id,v,max){const b=document.getElementById(id);if(!b)return;b.hidden=false;const p=b.querySelector(&quot;progress&quot;);p.max=max||1;p.value=v;b.querySelector(&quot;em&quot;).textContent=v+&quot; من &quot;+max;}
 const TECH_CENTERS=[
-[&quot;601&quot;,&quot;ديوان عام المنيا&quot;],[&quot;602&quot;,&quot;مدينة المنيا&quot;],[&quot;603&quot;,&quot;مركز ومدينة ملوي&quot;],
+[&quot;602&quot;,&quot;مدينة المنيا&quot;],[&quot;603&quot;,&quot;مركز ومدينة ملوي&quot;],
 [&quot;604&quot;,&quot;مركز ومدينة مغاغة&quot;],[&quot;605&quot;,&quot;مركز ومدينة بني مزار&quot;],[&quot;606&quot;,&quot;مركز ومدينة العدوة&quot;],
 [&quot;607&quot;,&quot;مركز ومدينة ديرمواس&quot;],[&quot;608&quot;,&quot;مركز ومدينة أبو قرقاص&quot;],[&quot;609&quot;,&quot;مركز ومدينة سمالوط&quot;],
 [&quot;610&quot;,&quot;مركز ومدينة مطاي&quot;],[&quot;2053&quot;,&quot;الوحده المحليه عطف حيدر&quot;],[&quot;2054&quot;,&quot;الوحده المحليه الشيخ مسعود&quot;],
@@ -955,11 +957,22 @@ grid.innerHTML=TECH_CENTERS.map(([id,name])=>{
   const checked=(!saved||saved.includes(id))?'checked':'';
   return `<label class=&quot;chip&quot;><input type=&quot;checkbox&quot; class=&quot;cchk&quot; value=&quot;${id}&quot; ${checked}>${name}<span>${id}</span></label>`;
 }).join('');
-function saveSel(){try{localStorage.setItem('centerSel',JSON.stringify(getSel()))}catch(e){}}
+function saveSel(){try{localStorage.setItem('centerSel',JSON.stringify(getSel()))}catch(e){}showCount();}
+function showCount(){$('selInfo').textContent='المحدد: '+getSel().length+' جهة';}
+function setMode(mode){
+  if(mode!=='custom')grid.querySelectorAll('.cchk').forEach(c=>c.checked=mode==='all'||(mode==='cities')===(+c.value<2000));
+  $('customBox').hidden=mode!=='custom';
+  $('modes').querySelectorAll('button').forEach(b=>b.classList.toggle('primary',b.dataset.mode===mode));
+  try{localStorage.setItem('centerMode',mode)}catch(e){}
+  saveSel();
+}
+$('modes').querySelectorAll('button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 function getSel(){return[...grid.querySelectorAll('.cchk:checked')].map(c=>c.value)}
 grid.addEventListener('change',saveSel);
 $('selAll').onclick=()=>{grid.querySelectorAll('.cchk').forEach(c=>c.checked=true);saveSel();};
 $('selNone').onclick=()=>{grid.querySelectorAll('.cchk').forEach(c=>c.checked=false);saveSel();};
+let startMode='cities';try{startMode=localStorage.getItem('centerMode')||'cities'}catch(e){}
+setMode(startMode);
 const ymd=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 $('from').value=$('to').value=ymd(new Date());
 const dmy=v=>v.split('-').reverse().join('/');
@@ -995,54 +1008,101 @@ function watchFolder(since){
   }catch(e){if(e.name==='NotFoundError')$('got').textContent='الفولدر المختار مش موجود (اتمسح أو اتنقل أو اتغير اسمه). اضغط «تحميل» واختاره تاني.';}finally{busy=false}};
   show();watch=setInterval(show,3000);
 }
+const PARALLEL=3;
+const ITEMS=[['2810','رفع مساحى'],['3282','تحديد منسوب'],['3002','كشف مرافق']];
+const reportUrl=(id,kind,f,t)=>+id<2000?HOST.replace(/{ID}/g,id).replace('{FROM}',dmy(f)).replace('{TO}',dmy(t))
+  :`http://192.168.1.175/ReportsB2B/Reports/ReportsManager.aspx?ReportName=Treasury_revenue_day_Interval_vall&amp;p_orgid=${id}&amp;P_PARENT_ORGID=-1&amp;orgid=${id}&amp;repName=Treasury_revenue_day_Interval_vall&amp;P_FROM=${dmy(f)}&amp;P_TO=${dmy(t)}&amp;P_TREASURY_NO=-1&amp;P_STRUCTLIST=-1&amp;P_STRUCTUREID=0&amp;P_CONTAINER_ID=${ITEMS[kind][0]}&amp;P_PAYMENT_TYPE=-1&amp;repId=11398&amp;export_type=ExcelWorkbook`;
+const dayName=()=>{const [y,m,d]=ymd(new Date()).split('-');return 'اكسلات '+d+'-'+m+'-'+y;};
+const baseName=n=>n.replace(/\.crdownload$/i,'');
+// المتصفح بينزّل في الفولدر الأساسي، وإحنا بننقل الملف لفولدر اليوم
+async function moveToDay(file,day){
+  try{
+    const h=await window.dlDir.getFileHandle(file);
+    const data=await (await h.getFile()).arrayBuffer();
+    if(!data.byteLength)return null;
+    XLSX.read(data,{bookSheets:true});
+    let target=baseName(file);if(!/\.xlsx?$/i.test(target))target+='.xlsx';
+    const dot=target.lastIndexOf('.'),stem=target.slice(0,dot),ext=target.slice(dot);
+    for(let n=2;await day.getFileHandle(target).then(()=>true,()=>false);n++)target=stem+' ('+n+')'+ext;
+    const out=await day.getFileHandle(target,{create:true});
+    const w=await out.createWritable();await w.write(data);await w.close();
+    if((await out.getFile()).size!==data.byteLength)return null;
+    await window.dlDir.removeEntry(file).catch(()=>{});
+    return {name:target,size:data.byteLength};
+  }catch(e){return null;}
+}
 const startDownloads=async()=>{
   const ids=getSel();const f=$('from').value,t=$('to').value;
   if(!ids.length)return alert('اختر مركز واحد على الأقل');
   if(!f||!t||f>t)return alert('راجع الفترة من / إلى');
-  const w=window.open('about:blank','dl'+Date.now());
-  if(!w)return manualStart('المتصفح منع نافذة التنزيل. اسمح بالنوافذ المنبثقة، أو اضغط ابدأ التنزيل.');
+  const wins=[],stamp=Date.now();
+  for(let n=0;n<PARALLEL;n++){const w=window.open('about:blank','dl'+stamp+'_'+n);if(w)wins.push(w);}
+  if(!wins.length)return manualStart('المتصفح منع نافذة التنزيل. اسمح بالنوافذ المنبثقة، أو اضغط ابدأ التنزيل.');
   downloadsStartedAt||=Date.now();
-  watchFolder(Date.now());
+  clearInterval(watch);
+  let day=null;
+  if(window.dlDir){
+    try{day=await window.dlDir.getDirectoryHandle(dayName(),{create:true});}
+    catch(e){return alert('مقدرتش أعمل فولدر اليوم: '+e.message);}
+  }
   stop=false;$('go2').disabled=true;$('flow').hidden=true;
+  $('got').textContent='';stat('s_dl',0);
   const limit=Math.max(10,+$('sec2').value||90)*1000;
-  const ITEMS=[['2810','رفع مساحى'],['3282','تحديد منسوب'],['3002','كشف مرافق']];
   // المركز ملف واحد، والوحدة المحلية ملف لكل بند
-  const jobs=ids.flatMap(id=>+id<2000?[{id,kind:-1}]:ITEMS.map((x,kind)=>({id,kind})));
+  const city=ids.filter(id=>+id<2000).map(id=>({id,kind:-1}));
+  const unitIds=ids.filter(id=>+id>=2000);
+  const jobs=city.concat(...ITEMS.map((x,kind)=>unitIds.map(id=>({id,kind}))));
+  const label=j=>TECH_CENTERS.find(c=>c[0]===j.id)[1]+(j.kind<0?'':' - '+ITEMS[j.kind][1]);
   const failed=[];$('missing').innerHTML='';
-  for(let i=0;i<jobs.length&amp;&amp;!stop;i++){
-    const {id,kind}=jobs[i];
-    const name=TECH_CENTERS.find(c=>c[0]===id)[1]+(kind<0?'':' - '+ITEMS[kind][1]);
-    $('st2').textContent='جاري تحميل: '+name+' — مستني الملف يوصل';progress('p1',i,jobs.length);
-    const before=window.dlDir?new Set((await listDl()).map(x=>x.name)):null,asked=Date.now();
-    w.location.href=+id<2000?HOST.replace(/{ID}/g,id).replace('{FROM}',dmy(f)).replace('{TO}',dmy(t))
-      :`http://192.168.1.175/ReportsB2B/Reports/ReportsManager.aspx?ReportName=Treasury_revenue_day_Interval_vall&amp;p_orgid=${id}&amp;P_PARENT_ORGID=-1&amp;orgid=${id}&amp;repName=Treasury_revenue_day_Interval_vall&amp;P_FROM=${dmy(f)}&amp;P_TO=${dmy(t)}&amp;P_TREASURY_NO=-1&amp;P_STRUCTLIST=-1&amp;P_STRUCTUREID=0&amp;P_CONTAINER_ID=${ITEMS[kind][0]}&amp;P_PAYMENT_TYPE=-1&amp;repId=11398&amp;export_type=ExcelWorkbook`;
-    if(!before){await sleep(8000);progress('p1',i+1,jobs.length);continue;}
-    let found=null,seenAt=0;
-    while(!stop){
-      await sleep(1500);
-      const fresh=(await listDl()).filter(x=>!before.has(x.name)&amp;&amp;x.mtime>=asked-3000);
-      if(fresh.length){
-        found=fresh.find(x=>!/\.crdownload$/i.test(x.name))||fresh[0];
-        seenAt||=Date.now();
-        if(!/\.crdownload$/i.test(found.name)||Date.now()-seenAt>8000)break;
-      }else if(Date.now()-asked>limit)break;
+  let done=0,saved=0;progress('p1',0,jobs.length);
+  while(done<jobs.length&amp;&amp;!stop){
+    // المجموعة الواحدة من نفس البند، عشان نعرف كل ملف وحدة تبع أنهي بند
+    const batch=[];
+    while(batch.length<wins.length&amp;&amp;done+batch.length<jobs.length&amp;&amp;jobs[done+batch.length].kind===jobs[done].kind)batch.push(jobs[done+batch.length]);
+    $('st2').textContent='جاري تحميل: '+batch.map(label).join('، ');
+    const before=day?new Set((await listDl()).map(x=>baseName(x.name))):null,asked=Date.now();
+    batch.forEach((j,i)=>wins[i].location.href=reportUrl(j.id,j.kind,f,t));
+    if(!day){await sleep(8000);done+=batch.length;progress('p1',done,jobs.length);continue;}
+    const got=new Set(),seenAt=new Map();
+    while(!stop&amp;&amp;got.size<batch.length){
+      await sleep(1000);
+      const now=await listDl();
+      for(const x of now){
+        const key=baseName(x.name);
+        if(before.has(key)||got.has(key)||x.mtime<asked-3000)continue;
+        if(/\.crdownload$/i.test(x.name)){
+          // لو النسخة الكاملة موجودة خدها، وإلا استنى شوية قبل ما تقرا المؤقت
+          if(now.some(y=>y.name===key))continue;
+          if(!seenAt.has(key))seenAt.set(key,Date.now());
+          if(Date.now()-seenAt.get(key)<8000)continue;
+        }
+        const moved=await moveToDay(x.name,day);
+        if(!moved)continue;
+        got.add(key);saved++;stat('s_dl',saved);
+        if(batch[0].kind>=0)unitKinds.set(fileKey(moved.name,moved.size),batch[0].kind);
+        $('got').textContent='اتحفظ في «'+day.name+'»: '+saved+' ملف';
+      }
+      if(Date.now()-asked>limit)break;
     }
-    if(stop&amp;&amp;!found){break;}
-    if(!found)failed.push([id,name,'ما وصلش ملف خلال '+limit/1000+' ثانية: السيرفر بطيء، أو الجلسة محتاجة تسجيل دخول، أو طلع خطأ (بص على تاب التنزيل).']);
-    else if(/\.crdownload$/i.test(found.name))failed.push([id,name,'المتصفح حاجزه ولسه ما اتحفظش (Ctrl+J ثم Keep).']);
-    if(found&amp;&amp;+id>=2000)unitKinds.set(fileKey(found.name,found.size),kind);
-    progress('p1',i+1,jobs.length);
+    if(got.size<batch.length&amp;&amp;!stop){
+      // نلغي الطلبات المتأخرة عشان ملفها ما يتحسبش على المجموعة اللي بعدها
+      batch.forEach((j,i)=>{try{wins[i].location.href='about:blank';}catch(e){}});
+      const why=got.size+' من '+batch.length+' في المجموعة وصلوا خلال '+limit/1000+' ثانية. زوّد وقت الانتظار أو راجع تاب التنزيل.';
+      batch.forEach(j=>failed.push([j.id,label(j),why]));
+      await sleep(1500);
+    }
+    done+=batch.length;progress('p1',done,jobs.length);
   }
-  if(window.dlDir){
+  if(day){
     const esc2=v=>String(v).replace(/[&amp;<>]/g,'');
-    $('missing').innerHTML=failed.length?'<p class=&quot;note&quot;><b>'+failed.length+' ملف ما اتحملش</b></p><div class=&quot;tw&quot;><table><tr><td>الكود</td><td>المركز</td><td>السبب</td></tr>'+failed.map(f=>'<tr>'+f.map(v=>'<td>'+esc2(v)+'</td>').join('')+'</tr>').join('')+'</table></div><button id=&quot;onlyFailed&quot;>تحديد الناقص بس لإعادة التحميل</button>':(stop?'':'<p>✅ كل المراكز المطلوبة وصلت.</p>');
-    if(failed.length)$('onlyFailed').onclick=()=>{const want=new Set(failed.map(f=>f[0]));grid.querySelectorAll('.cchk').forEach(c=>c.checked=want.has(c.value));saveSel();goStep(0);};
+    $('missing').innerHTML=failed.length?'<p class=&quot;note&quot;><b>راجع الملفات دي</b></p><div class=&quot;tw&quot;><table><tr><td>الكود</td><td>المركز</td><td>السبب</td></tr>'+failed.map(x=>'<tr>'+x.map(v=>'<td>'+esc2(v)+'</td>').join('')+'</tr>').join('')+'</table></div><button id=&quot;onlyFailed&quot;>تحديد الناقص بس لإعادة التحميل</button>':(stop?'':'<p>✅ كل الملفات المطلوبة وصلت.</p>');
+    if(failed.length)$('onlyFailed').onclick=()=>{const want=new Set(failed.map(x=>x[0]));grid.querySelectorAll('.cchk').forEach(c=>c.checked=want.has(c.value));setMode('custom');goStep(0);};
   }
-  $('st2').textContent=(stop?'تم الإيقاف.':'خلصت الطلبات.')+' استنى لحد ما التنزيلات تخلص.';
+  $('st2').textContent=(stop?'تم الإيقاف.':'خلص التحميل.')+(wins.length<PARALLEL?' (اشتغل بنافذة '+wins.length+' بس: اسمح بالنوافذ المنبثقة للموقع)':'');
   $('go2').disabled=false;
-  if(window.dlDir){
-    step('<p>بعد ما كل التنزيلات تخلص، اضغط دمج.</p><button id=&quot;mergeDl&quot; class=&quot;primary&quot;>دمج ملفات «'+window.dlDir.name.replace(/[&amp;<>]/g,'')+'»</button>');
-    $('mergeDl').onclick=()=>window.mergeDir(window.dlDir).catch(e=>alert('خطأ: '+e.message));
+  if(day){
+    step('<p>الملفات في فولدر «'+day.name+'».</p><button id=&quot;mergeDl&quot; class=&quot;primary&quot;>دمج ملفات اليوم</button>');
+    $('mergeDl').onclick=()=>window.mergeDir(day).catch(e=>alert('خطأ: '+e.message));
   }
 };
 // خطوات ما قبل التنزيل: تسجيل الدخول ثم اختيار الفولدر
