@@ -896,7 +896,7 @@ main{margin-top:0;padding-top:16px}
 </div>
 <div class=&quot;pane&quot;>
 <p class=&quot;mut&quot; id=&quot;saveHint&quot;>ادمج الملفات الأول.</p>
-<div class=&quot;row&quot;><button id=&quot;save&quot; class=&quot;primary big&quot; disabled>⬇ تنزيل الملفات</button><button id=&quot;saveZip&quot; disabled>تنزيل ZIP</button></div>
+<div class=&quot;row&quot;><button id=&quot;save&quot; class=&quot;primary big&quot; disabled>⬇ حفظ ملف الإكسل المجمع</button></div>
 <div class=&quot;bar&quot; id=&quot;p3&quot; hidden><span>الحفظ</span><progress value=&quot;0&quot; max=&quot;1&quot;></progress><em></em></div>
 <p id=&quot;saveSt&quot; role=&quot;status&quot;></p>
 </div>
@@ -1055,10 +1055,12 @@ async function moveToDay(file,day,keep){
 }
 async function writeEntity(day,id,pieces,complete){
   const name=TECH_CENTERS.find(c=>c[0]===id)[1]+'_'+id;
-  let bytes=null;
+  let bytes=null,none=false;
   if(reportType==='requests'){
     const built=await window.buildRequests(pieces.map(x=>({name:x.name,arrayBuffer:async()=>x.data})));
-    if(built)bytes=new Uint8Array(XLSX.write(built.wb,{type:'array',bookType:'xlsx'}));
+    // مفيش طلبات: نحفظ الملف زي ما نزل من السيرفر علشان المراجعة
+    none=!built||!built.count;
+    bytes=built?new Uint8Array(XLSX.write(built.wb,{type:'array',bookType:'xlsx'})):new Uint8Array(pieces[0].data);
   }else if(+id<2000)bytes=new Uint8Array(pieces[0].data);
   else{
     // الوحدة المحلية: ملف واحد، وكل بند في شيت باسمه
@@ -1067,15 +1069,15 @@ async function writeEntity(day,id,pieces,complete){
     bytes=new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}));
   }
   if(bytes){
-    const file=name+(complete?'':' (ناقص)')+'.xlsx';
+    const file=name+(none?' (مفيش طلبات)':'')+(complete?'':' (ناقص)')+'.xlsx';
     const w=await (await day.getFileHandle(file,{create:true})).createWritable();await w.write(bytes);await w.close();
     if(complete)await day.removeEntry(name+' (ناقص).xlsx').catch(()=>{});
   }
   for(const x of pieces)await window.dlDir.removeEntry(x.name).catch(()=>{});
-  return !!bytes;
+  return {saved:!!bytes,none};
 }
 const startDownloads=async()=>{
-  const ids=getSel();const f=toIso($('from').value),t=toIso($('to').value);
+  const ids=getSel().sort((x,y)=>(+y>=2000)-(+x>=2000));const f=toIso($('from').value),t=toIso($('to').value);
   if(!ids.length)return alert('اختر مركز واحد على الأقل');
   if(!f||!t||f>t)return alert('راجع الفترة من / إلى');
   if(reportType==='treasury'&amp;&amp;!getItems().length)return alert('اختر بند واحد على الأقل');
@@ -1097,7 +1099,7 @@ const startDownloads=async()=>{
   const perItem=id=>reportType==='treasury'&amp;&amp;+id>=2000;
   const city=ids.filter(id=>!perItem(id)).map(id=>({id,kind:-1}));
   const unitIds=ids.filter(perItem);
-  const jobs=city.concat(unitIds.flatMap(id=>getItems().map(kind=>({id,kind})))).flatMap(j=>parts.map(([from,to])=>({...j,from,to})));
+  const jobs=unitIds.flatMap(id=>getItems().map(kind=>({id,kind}))).concat(city).flatMap(j=>parts.map(([from,to])=>({...j,from,to})));
   const label=j=>TECH_CENTERS.find(c=>c[0]===j.id)[1]+(j.kind<0?'':' - '+ITEMS[j.kind][1])+(parts.length>1?' ('+dmy(j.from)+' - '+dmy(j.to)+')':'');
   const failed=[];$('missing').innerHTML='';
   let done=0,saved=0;progress('p1',0,ids.length);
@@ -1147,8 +1149,9 @@ const startDownloads=async()=>{
     const id=batch[0].id;
     if(combine&amp;&amp;(stop||done>=jobs.length||jobs[done].id!==id)&amp;&amp;pieces.length){
       try{
-        if(await writeEntity(day,id,pieces,arrivedParts===jobs.filter(j=>j.id===id).length)){saved++;stat('s_dl',saved);$('got').textContent='اتحفظ في «'+day.name+'»: '+saved+' ملف';}
-        else if(arrivedParts===jobs.filter(j=>j.id===id).length)empty.push(TECH_CENTERS.find(c=>c[0]===id)[1]);
+        const res=await writeEntity(day,id,pieces,arrivedParts===jobs.filter(j=>j.id===id).length);
+        if(res.saved){saved++;stat('s_dl',saved);$('got').textContent='اتحفظ في «'+day.name+'»: '+saved+' ملف';}
+        if(res.none)empty.push(TECH_CENTERS.find(c=>c[0]===id)[1]);
       }catch(e){failed.push([id,TECH_CENTERS.find(c=>c[0]===id)[1],'مقدرتش أكتب الملف: '+e.message]);}
       pieces=[];arrivedParts=0;
     }
@@ -1156,7 +1159,7 @@ const startDownloads=async()=>{
   if(day){
     const esc2=v=>String(v).replace(/[&amp;<>]/g,'');
     $('missing').innerHTML=failed.length?'<p class=&quot;note&quot;><b>راجع الملفات دي</b></p><div class=&quot;tw&quot;><table><tr><td>الكود</td><td>المركز</td><td>السبب</td></tr>'+failed.map(x=>'<tr>'+x.map(v=>'<td>'+esc2(v)+'</td>').join('')+'</tr>').join('')+'</table></div><button id=&quot;onlyFailed&quot;>تحديد الناقص بس لإعادة التحميل</button>':(stop?'':'<p>✅ كل الملفات المطلوبة وصلت.</p>');
-    if(empty.length)$('missing').insertAdjacentHTML('beforeend','<p class=&quot;mut&quot;>مفيش طلبات في الفترة دي: '+esc2(empty.join('، '))+'</p>');
+    if(empty.length)$('missing').insertAdjacentHTML('beforeend','<p class=&quot;mut&quot;>مفيش طلبات في الفترة دي (الملف اتحفظ للمراجعة): '+esc2(empty.join('، '))+'</p>');
     if(failed.length)$('onlyFailed').onclick=()=>{const want=new Set(failed.map(x=>x[0]));grid.querySelectorAll('.cchk').forEach(c=>c.checked=want.has(c.value));setMode('custom');goStep(0);};
   }
   $('st2').textContent=(stop?'تم الإيقاف.':'خلص التحميل.')+'';
@@ -1260,40 +1263,21 @@ function folderName(){
   const n=new Date(),p=v=>String(v).padStart(2,'0');
   return `خزنة ${p(n.getDate())}-${p(n.getMonth()+1)}-${n.getFullYear()}`;
 }
-// ZIP من غير ضغط، بأسماء UTF-8 علشان العربي ما يبوظش
-function makeZip(files){
-  const table=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&amp;1?0xEDB88320^(n>>>1):n>>>1;return n>>>0;});
-  const crc=d=>{let c=~0;for(const x of d)c=table[(c^x)&amp;255]^(c>>>8);return ~c>>>0;};
-  const rec=a=>{const out=[];for(const [v,len] of a)for(let i=0;i<len;i++)out.push((v>>>(8*i))&amp;255);return new Uint8Array(out);};
-  const now=new Date(),time=now.getHours()<<11|now.getMinutes()<<5|now.getSeconds()>>1,date=(now.getFullYear()-1980)<<9|(now.getMonth()+1)<<5|now.getDate();
-  const parts=[],central=[];let off=0,csize=0;
-  for(const [name,data] of files){
-    const nm=new TextEncoder().encode(name),c=crc(data);
-    const common=[[20,2],[0x800,2],[0,2],[time,2],[date,2],[c,4],[data.length,4],[data.length,4],[nm.length,2],[0,2]];
-    const local=rec([[0x04034b50,4],...common]);
-    const cen=rec([[0x02014b50,4],[20,2],...common,[0,2],[0,2],[0,2],[0,4],[off,4]]);
-    parts.push(local,nm,data);central.push(cen,nm);
-    off+=local.length+nm.length+data.length;csize+=cen.length+nm.length;
-  }
-  const end=rec([[0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[csize,4],[off,4],[0,2]]);
-  return new Blob([...parts,...central,end],{type:'application/zip'});
-}
-async function saveFolder(kinds,asZip){
-  if(!kinds.some(k=>k.count))return 'مفيش بيانات للحفظ';
-  const folder=folderName();
-  const files=kinds.map(k=>[k.name.replace(/\s+/g,'_')+'.xlsx',new Uint8Array(XLSX.write(k.wb,{type:'array',bookType:'xlsx'}))]);
-  if(!asZip&amp;&amp;window.showDirectoryPicker){
-    const root=await window.showDirectoryPicker({mode:'readwrite'});
-    const dir=await root.getDirectoryHandle(folder,{create:true});
-    let done=0;progress('p3',0,files.length);
-    for(const [name,data] of files){const w=await (await dir.getFileHandle(name,{create:true})).createWritable();await w.write(data);await w.close();progress('p3',++done,files.length);}
-    return '✅ تم حفظ '+files.length+' ملفات في فولدر: '+folder;
-  }
-  const blob=makeZip(files.map(([n,d])=>[folder+'/'+n,d]));
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download=folder+'.zip';a.click();progress('p3',files.length,files.length);
-  return '✅ نزل ملف مضغوط باسم '+folder+'.zip';
+// ملف إكسل واحد؛ ولو الملفات من فولدر، القديم بيتمسح بعد ما المجمع يتكتب كامل
+async function saveMerged(wb,base,dir,old){
+  const bytes=new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}));
+  if(!dir){XLSX.writeFile(wb,base+'.xlsx');return '✅ نزل «'+base+'.xlsx». الملفات القديمة ما اتمسحتش لأنها مختارة من غير صلاحية فولدر.';}
+  // ما نكتبش فوق ملف مجمع قديم
+  let file=base+'.xlsx';
+  for(let n=2;await dir.getFileHandle(file).then(()=>true,e=>e.name!=='NotFoundError');n++)file=base+' ('+n+').xlsx';
+  const h=await dir.getFileHandle(file,{create:true});
+  const w=await h.createWritable();await w.write(bytes);await w.close();
+  if((await h.getFile()).size!==bytes.length)throw new Error('الملف المجمع ما اتكتبش كامل، ما اتمسحش حاجة.');
+  const saved='✅ اتحفظ «'+file+'» في فولدر «'+dir.name+'».';
+  if(!old.length)return saved+' الملفات القديمة زي ما هي.';
+  let gone=0;
+  for(const name of old){try{await dir.removeEntry(name);gone++;}catch(e){}}
+  return saved+' اتمسح '+gone+' من '+old.length+' ملف قديم.';
 }
 (()=>{
 async function readXlsxFiles(fileObjs,tick){
@@ -1303,11 +1287,11 @@ async function readXlsxFiles(fileObjs,tick){
     try{const w=XLSX.read(await f.arrayBuffer());
       const kindOf=n=>KINDS.findIndex(x=>x[0]===n);
       if(w.SheetNames.every(n=>kindOf(n)>=0)){
-        for(const n of w.SheetNames)out.push({name:f.name+' - '+n,rows:XLSX.utils.sheet_to_json(w.Sheets[n],{header:1,defval:''}),kind:kindOf(n)});
+        for(const n of w.SheetNames)out.push({src:f.name,name:f.name+' - '+n,rows:XLSX.utils.sheet_to_json(w.Sheets[n],{header:1,defval:''}),kind:kindOf(n)});
         if(tick)tick();continue;
       }
-      out.push({name:f.name,rows:w.SheetNames.flatMap(s=>XLSX.utils.sheet_to_json(w.Sheets[s],{header:1,defval:''}))});}
-    catch(e){out.push({name:f.name,rows:[],bad:true});}
+      out.push({src:f.name,name:f.name,rows:w.SheetNames.flatMap(s=>XLSX.utils.sheet_to_json(w.Sheets[s],{header:1,defval:''}))});}
+    catch(e){out.push({src:f.name,name:f.name,rows:[],bad:true});}
     const k=unitKinds.get(fileKey(f.name,f.size));
     if(k!==undefined){const x=out[out.length-1];if(!x.bad&amp;&amp;!parseRows(x.rows).ok)x.kind=k;}
     if(tick)tick();
@@ -1338,7 +1322,7 @@ function tableHtml(a){return '<table>'+a.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'<
 let mainFiles=[];
 document.getElementById('mergeLocal').onclick=()=>{
   if(!mainFiles.length&amp;&amp;![...document.querySelectorAll('.lf')].some(e=>e.files.length))return alert('اختار ملفات الأول');
-  runMerge(mainFiles);
+  runMerge(mainFiles,mainDir);
 };
 // تقرير الطلبات: هيدر واحد، والصفوف اللي فيها رقم معاملة بس
 window.buildRequests=async function(fileObjs){
@@ -1374,19 +1358,22 @@ async function mergeRequests(fileObjs){
   const built=await window.buildRequests(fileObjs);
   if(!built)return false;
   const {wb,info}=built;
-  const file='طلبات '+folderName().replace(/^\S+ /,'')+'.xlsx';
+  const base='مجمع طلبات '+folderName().replace(/^\S+ /,'');
+  const dir=mainDir,old=info.filter(x=>x[2]==='تم').map(x=>x[0]);
   stat('s_merged',info.filter(x=>x[2]==='تم').length);
   document.getElementById('mergeOut').innerHTML='<p>✅ تم الدمج: '+built.count+' طلب.</p><details><summary>تفاصيل كل ملف</summary><div class=&quot;tw&quot;>'+tableHtml([['الملف','عدد الطلبات','الحالة'],...info])+'</div></details>';
-  document.getElementById('saveHint').textContent='هينزل ملف واحد باسم «'+file+'».';
+  document.getElementById('saveHint').textContent='هيتحفظ ملف واحد باسم «'+base+'.xlsx».';
   document.getElementById('saveSt').textContent='';
   const save=document.getElementById('save');save.disabled=false;
-  save.onclick=()=>XLSX.writeFile(wb,file);
+  save.onclick=()=>saveMerged(wb,base,dir,old).then(m=>document.getElementById('saveSt').textContent=m).catch(e=>document.getElementById('saveSt').textContent='خطأ في الحفظ: '+e.message);
   return true;
 }
-async function runMerge(fileObjs){
+let mainDir=null;
+async function runMerge(fileObjs,dir=null){
+  mainDir=dir;
   const o=document.getElementById('mergeOut');
   goStep(3);
-  for(const id of ['save','saveZip'])document.getElementById(id).disabled=true;
+  document.getElementById('save').disabled=true;
   o.innerHTML='<p>⏳ جاري القراءة والدمج...</p>';
   mainFiles=fileObjs;
   if(await mergeRequests(fileObjs))return;
@@ -1403,25 +1390,44 @@ async function runMerge(fileObjs){
   o.innerHTML=(locals?'<p class=&quot;note&quot;><b>تنبيه: '+locals+' ملف وحدات محلية ما اتحسبوش. اختارهم في خانة البند من «ملفات الوحدات المحلية» واضغط دمج.</b></p>':'')+(bad.length?'<p class=&quot;note&quot;><b>ملفات ما اتقرتش: '+bad.join(' ، ')+'</b></p>':'')
     +'<p>✅ تم الدمج.</p><details><summary>تفاصيل كل ملف</summary><div class=&quot;tw&quot;>'
     +tableHtml([['المركز (من داخل الملف)','طلبات عامة','مستخرج','مكرر','الحالة'],...r.info])+'</div></details>';
-  for(const id of ['save','saveZip'])document.getElementById(id).disabled=false;
-  document.getElementById('saveHint').textContent='هيتعمل فولدر باسم «'+folderName()+'» وفيه ملفات البنود المختارة.';
+  document.getElementById('save').disabled=false;
+  const picked=r.kinds.filter((k,i)=>!getItems().length||getItems().includes(i));
+  const base='مجمع '+folderName();
+  document.getElementById('saveHint').textContent='هيتحفظ ملف واحد باسم «'+base+'.xlsx»، كل بند في شيت.';
   document.getElementById('saveSt').textContent='';document.getElementById('p3').hidden=true;
   const say=m=>document.getElementById('saveSt').textContent=m;
-  const run=zip=>saveFolder(r.kinds.filter((k,i)=>!getItems().length||getItems().includes(i)),zip).then(m=>say(m)).catch(e=>say(e.name==='AbortError'?'ما اتحفظش حاجة. لو المتصفح رفض الفولدر، اختار فولدر عادي (مش التنزيلات نفسه) أو استخدم «تنزيل ZIP».':'خطأ في الحفظ: '+e.message));
-  document.getElementById('save').onclick=()=>run(false);
-  document.getElementById('saveZip').onclick=()=>run(true);
+  // ما نمسحش غير الملف اللي كل ورقه اتقرا صح
+  const keep=new Set(),read1=new Set();
+  for(const f of files){
+    if(!f.src)continue;
+    const p=f.kind==null?parseRows(f.rows):parseLocal(f.rows,f.kind);
+    (f.bad||!p.ok||(f.kind!=null&amp;&amp;!p.n)?keep:read1).add(f.src);
+  }
+  const old=[...read1].filter(n=>!keep.has(n));
+  document.getElementById('save').onclick=()=>{
+    const hasData=picked.some(k=>k.count);
+    const wb=XLSX.utils.book_new();
+    for(const k of picked)XLSX.utils.book_append_sheet(wb,k.wb.Sheets.Sheet1,k.name);
+    saveMerged(wb,base,dir,hasData?old:[]).then(say).catch(e=>say('خطأ في الحفظ: '+e.message));
+  };
 }
 // اختيار المجلد بخانة ملفات عادية: بتقبل أي فولدر (حتى التنزيلات) وأي متصفح
 const folderInput=document.createElement('input');
 folderInput.type='file';folderInput.multiple=true;folderInput.webkitdirectory=true;folderInput.id='folderInput';folderInput.hidden=true;
 document.body.appendChild(folderInput);
-document.getElementById('mergeFromFolder').onclick=()=>{folderInput.value='';folderInput.click();};
+document.getElementById('mergeFromFolder').onclick=async()=>{
+  if(!window.showDirectoryPicker){folderInput.value='';folderInput.click();return;}
+  try{
+    const dir=await window.showDirectoryPicker({mode:'readwrite'});
+    goStep(3);await window.mergeDir(dir);
+  }catch(e){if(e.name!=='AbortError')alert('خطأ: '+e.message);}
+};
 folderInput.onchange=async()=>{
   const o=document.getElementById('mergeOut');
   goStep(3);
   try{
     // ملفات الفولدر نفسه بس، من غير الفولدرات اللي جواه (علشان ملفات أيام قديمة أو فولدر الخزنة ما تتجمعش)
-    const excel=[...folderInput.files].filter(f=>f.webkitRelativePath.split('/').length<=2&amp;&amp;/\.(xlsx|xls)(\.crdownload)?$/i.test(f.name)&amp;&amp;!f.name.startsWith('~$'));
+    const excel=[...folderInput.files].filter(f=>f.webkitRelativePath.split('/').length<=2&amp;&amp;/\.(xlsx|xls)(\.crdownload)?$/i.test(f.name)&amp;&amp;!f.name.startsWith('~$')&amp;&amp;!f.name.startsWith('مجمع '));
     const files=excel.filter(f=>!downloadsStartedAt||f.lastModified>=downloadsStartedAt-120000);
     const old=excel.length-files.length;
     if(!files.length){
@@ -1440,7 +1446,7 @@ window.mergeDir=async dir=>{
       await window.fixDir(dir);
       files=[];let moved=false;
       for await(const [name,h] of dir.entries()){
-        if(h.kind!=='file'||!/\.(xlsx|xls)(\.crdownload)?$/i.test(name)||name.startsWith('~$'))continue;
+        if(h.kind!=='file'||!/\.(xlsx|xls)(\.crdownload)?$/i.test(name)||name.startsWith('~$')||name.startsWith('مجمع '))continue;
         try{const f=await h.getFile();if(!downloadsStartedAt||f.lastModified>=downloadsStartedAt-120000)files.push(f);}
         catch(e){moved=true;}
       }
@@ -1453,7 +1459,7 @@ window.mergeDir=async dir=>{
     await new Promise(r=>setTimeout(r,1500));
   }
   if(!files.length)return alert('مفيش ملفات جديدة في الفولدر ده. اتأكد إنه مكان التنزيل في المتصفح.');
-  await runMerge(files);
+  await runMerge(files,dir);
 };
 document.getElementById('mergeFromInput').onchange=async(e)=>{
   const files=[...e.target.files];if(!files.length)return;
