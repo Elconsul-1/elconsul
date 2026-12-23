@@ -860,14 +860,15 @@ main{margin-top:0;padding-top:16px}
 <button data-s=&quot;3&quot;><b>4</b>الدمج</button>
 <button data-s=&quot;4&quot;><b>5</b>حفظ التقارير</button>
 </nav>
+<div class=&quot;row&quot; style=&quot;justify-content:flex-end;margin:8px 0 0&quot;><button type=&quot;button&quot; id=&quot;reset&quot;>🔄 إعادة ضبط</button></div>
 <div class=&quot;pane&quot;>
 <div class=&quot;row&quot; id=&quot;types&quot;><b>التقرير:</b><button data-type=&quot;treasury&quot; class=&quot;primary&quot;>تقرير الخزنة</button><button data-type=&quot;requests&quot;>تقرير الطلبات</button></div>
 <div class=&quot;row&quot; id=&quot;modes&quot;><button data-mode=&quot;cities&quot;>المدن (9)</button><button data-mode=&quot;units&quot;>الوحدات القروية</button><button data-mode=&quot;all&quot;>الكل (مدن ووحدات)</button><button data-mode=&quot;custom&quot;>مراكز محددة</button></div>
 <p class=&quot;mut&quot; id=&quot;selInfo&quot;></p>
 <div id=&quot;customBox&quot; hidden><div class=&quot;row&quot;><button id=&quot;selAll&quot;>تحديد الكل</button><button id=&quot;selNone&quot;>إلغاء التحديد</button></div>
 <div id=&quot;centerGrid&quot;></div></div>
-<div class=&quot;row&quot;><label>من <input type=&quot;text&quot; id=&quot;from&quot; dir=&quot;ltr&quot; placeholder=&quot;يوم/شهر/سنة&quot; inputmode=&quot;numeric&quot; style=&quot;width:110px&quot;><button type=&quot;button&quot; data-pick=&quot;from&quot;>📅</button><input type=&quot;date&quot; id=&quot;fromPick&quot; tabindex=&quot;-1&quot; style=&quot;width:0;height:0;opacity:0;border:0;padding:0&quot;></label><label>إلى <input type=&quot;text&quot; id=&quot;to&quot; dir=&quot;ltr&quot; placeholder=&quot;يوم/شهر/سنة&quot; inputmode=&quot;numeric&quot; style=&quot;width:110px&quot;><button type=&quot;button&quot; data-pick=&quot;to&quot;>📅</button><input type=&quot;date&quot; id=&quot;toPick&quot; tabindex=&quot;-1&quot; style=&quot;width:0;height:0;opacity:0;border:0;padding:0&quot;></label><label>أقصى انتظار لكل ملف (ثانية) <input type=&quot;number&quot; id=&quot;sec2&quot; value=&quot;180&quot; min=&quot;10&quot; style=&quot;width:80px&quot;></label></div>
-<div class=&quot;row&quot;><small>الوحدات المحلية بتنزل بالبنود الثلاثة تلقائي (ملف لكل بند).</small></div>
+<div class=&quot;row&quot;><label>من <input type=&quot;text&quot; id=&quot;from&quot; dir=&quot;ltr&quot; placeholder=&quot;يوم/شهر/سنة&quot; inputmode=&quot;numeric&quot; style=&quot;width:110px&quot;><button type=&quot;button&quot; data-pick=&quot;from&quot;>📅</button><input type=&quot;date&quot; id=&quot;fromPick&quot; tabindex=&quot;-1&quot; style=&quot;width:0;height:0;opacity:0;border:0;padding:0&quot;></label><label>إلى <input type=&quot;text&quot; id=&quot;to&quot; dir=&quot;ltr&quot; placeholder=&quot;يوم/شهر/سنة&quot; inputmode=&quot;numeric&quot; style=&quot;width:110px&quot;><button type=&quot;button&quot; data-pick=&quot;to&quot;>📅</button><input type=&quot;date&quot; id=&quot;toPick&quot; tabindex=&quot;-1&quot; style=&quot;width:0;height:0;opacity:0;border:0;padding:0&quot;></label></div>
+<div class=&quot;row&quot;><small>كل وحدة محلية بينزل لها ملف واحد فيه البنود الثلاثة.</small></div>
 <div class=&quot;row next&quot;><button class=&quot;primary&quot; data-go=&quot;1&quot;>التالي: تسجيل الدخول ←</button></div>
 </div>
 <div class=&quot;pane&quot;>
@@ -985,6 +986,12 @@ $('types').querySelectorAll('button').forEach(b=>b.onclick=()=>{reportType=b.dat
 const REQ='http://192.168.1.37/Reports/ReportsManager.aspx?ReportName=Instances_Detail_REP&amp;MAINREPCSTR=TRUE&amp;P_USERIDRep=20139128&amp;p_orgid={ID}&amp;export_type=ExcelWorkbook&amp;P_ORGTYPE=1&amp;P_PARENT_ORGID=600&amp;P_REC_ORGSTRUCT=539&amp;Root_OrgId=600&amp;Repid=64&amp;P_FROM={FROM}&amp;P_TO={TO}&amp;P_REQALLID=53&amp;P_STATUS=-1&amp;P_ORG_CHILDREN_ID={ID}&amp;P_Lus=-1&amp;P_STRUCTLIST=&amp;P_STRUCTUREID=-1&amp;Lus_Type_Id=-1&amp;P_STRUCTLIST_txt=&amp;P_ROLEID=-1';
 let stop=false;
 $('stop2').onclick=()=>stop=true;
+$('reset').onclick=()=>{
+  if(!confirm('تبدأ من جديد؟ الملفات اللي اتحملت في الفولدر مش هتتمسح.'))return;
+  stop=true;
+  try{localStorage.removeItem('centerSel');localStorage.removeItem('centerMode');}catch(e){}
+  location.reload();
+};
 let watch;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function listDl(){
@@ -1043,15 +1050,24 @@ async function moveToDay(file,day,keep){
 }
 async function writeEntity(day,id,pieces,complete){
   const name=TECH_CENTERS.find(c=>c[0]===id)[1]+'_'+id;
-  const built=await window.buildRequests(pieces.map(x=>({name:x.name,arrayBuffer:async()=>x.data})));
-  if(built){
+  let bytes=null;
+  if(reportType==='requests'){
+    const built=await window.buildRequests(pieces.map(x=>({name:x.name,arrayBuffer:async()=>x.data})));
+    if(built)bytes=new Uint8Array(XLSX.write(built.wb,{type:'array',bookType:'xlsx'}));
+  }else if(+id<2000)bytes=new Uint8Array(pieces[0].data);
+  else{
+    // الوحدة المحلية: ملف واحد، وكل بند في شيت باسمه
+    const wb=XLSX.utils.book_new();
+    for(const x of pieces){const src=XLSX.read(x.data,{cellNF:true});XLSX.utils.book_append_sheet(wb,src.Sheets[src.SheetNames[0]],ITEMS[x.kind][1]);}
+    bytes=new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}));
+  }
+  if(bytes){
     const file=name+(complete?'':' (ناقص)')+'.xlsx';
-    const bytes=new Uint8Array(XLSX.write(built.wb,{type:'array',bookType:'xlsx'}));
     const w=await (await day.getFileHandle(file,{create:true})).createWritable();await w.write(bytes);await w.close();
     if(complete)await day.removeEntry(name+' (ناقص).xlsx').catch(()=>{});
   }
   for(const x of pieces)await window.dlDir.removeEntry(x.name).catch(()=>{});
-  return !!built;
+  return !!bytes;
 }
 const startDownloads=async()=>{
   const ids=getSel();const f=toIso($('from').value),t=toIso($('to').value);
@@ -1069,17 +1085,17 @@ const startDownloads=async()=>{
   }
   stop=false;$('go2').disabled=true;$('flow').hidden=true;
   $('got').textContent='';stat('s_dl',0);
-  const limit=Math.max(10,+$('sec2').value||90)*1000;
+  const limit=120000;
   // المركز ملف واحد، والوحدة المحلية ملف لكل بند
   const parts=[[f,t]];
   const perItem=id=>reportType==='treasury'&amp;&amp;+id>=2000;
   const city=ids.filter(id=>!perItem(id)).map(id=>({id,kind:-1}));
   const unitIds=ids.filter(perItem);
-  const jobs=city.concat(...ITEMS.map((x,kind)=>unitIds.map(id=>({id,kind})))).flatMap(j=>parts.map(([from,to])=>({...j,from,to})));
+  const jobs=city.concat(unitIds.flatMap(id=>ITEMS.map((x,kind)=>({id,kind})))).flatMap(j=>parts.map(([from,to])=>({...j,from,to})));
   const label=j=>TECH_CENTERS.find(c=>c[0]===j.id)[1]+(j.kind<0?'':' - '+ITEMS[j.kind][1])+(parts.length>1?' ('+dmy(j.from)+' - '+dmy(j.to)+')':'');
   const failed=[];$('missing').innerHTML='';
   let done=0,saved=0;progress('p1',0,jobs.length);
-  const combine=!!day&amp;&amp;reportType==='requests',empty=[];let pieces=[],arrivedParts=0;
+  const combine=!!day,empty=[];let pieces=[],arrivedParts=0;
   while(done<jobs.length&amp;&amp;!stop){
     // المجموعة الواحدة من نفس البند، عشان نعرف كل ملف وحدة تبع أنهي بند
     const batch=[];
@@ -1104,7 +1120,7 @@ const startDownloads=async()=>{
         const moved=await moveToDay(x.name,day,combine);
         if(!moved)continue;
         got.add(key);
-        if(combine){pieces.push(moved);arrivedParts++;continue;}
+        if(combine){pieces.push({...moved,kind:batch[0].kind});arrivedParts++;continue;}
         saved++;stat('s_dl',saved);
         if(batch[0].kind>=0)unitKinds.set(fileKey(moved.name,moved.size),batch[0].kind);
         $('got').textContent='اتحفظ في «'+day.name+'»: '+saved+' ملف';
@@ -1114,7 +1130,7 @@ const startDownloads=async()=>{
     if(got.size<batch.length&amp;&amp;!stop){
       // نلغي الطلبات المتأخرة عشان ملفها ما يتحسبش على المجموعة اللي بعدها
       batch.forEach((j,i)=>{try{wins[i].location.href='about:blank';}catch(e){}});
-      const why=got.size+' من '+batch.length+' في المجموعة وصلوا خلال '+limit/1000+' ثانية. زوّد وقت الانتظار أو راجع تاب التنزيل.';
+      const why=got.size+' من '+batch.length+' في المجموعة وصلوا خلال '+limit/1000+' ثانية. راجع تاب التنزيل وأعد تحميل الناقص.';
       batch.forEach(j=>failed.push([j.id,label(j),why]));
       await sleep(1500);
     }
@@ -1123,8 +1139,8 @@ const startDownloads=async()=>{
     const id=batch[0].id;
     if(combine&amp;&amp;(stop||done>=jobs.length||jobs[done].id!==id)&amp;&amp;pieces.length){
       try{
-        if(await writeEntity(day,id,pieces,arrivedParts===parts.length)){saved++;stat('s_dl',saved);$('got').textContent='اتحفظ في «'+day.name+'»: '+saved+' ملف';}
-        else if(arrivedParts===parts.length)empty.push(TECH_CENTERS.find(c=>c[0]===id)[1]);
+        if(await writeEntity(day,id,pieces,arrivedParts===jobs.filter(j=>j.id===id).length)){saved++;stat('s_dl',saved);$('got').textContent='اتحفظ في «'+day.name+'»: '+saved+' ملف';}
+        else if(arrivedParts===jobs.filter(j=>j.id===id).length)empty.push(TECH_CENTERS.find(c=>c[0]===id)[1]);
       }catch(e){failed.push([id,TECH_CENTERS.find(c=>c[0]===id)[1],'مقدرتش أكتب الملف: '+e.message]);}
       pieces=[];arrivedParts=0;
     }
@@ -1276,7 +1292,13 @@ async function readXlsxFiles(fileObjs,tick){
   const out=[];
   for(const f of fileObjs){
     await new Promise(r=>setTimeout(r));
-    try{const w=XLSX.read(await f.arrayBuffer());out.push({name:f.name,rows:w.SheetNames.flatMap(s=>XLSX.utils.sheet_to_json(w.Sheets[s],{header:1,defval:''}))});}
+    try{const w=XLSX.read(await f.arrayBuffer());
+      const kindOf=n=>KINDS.findIndex(x=>x[0]===n);
+      if(w.SheetNames.every(n=>kindOf(n)>=0)){
+        for(const n of w.SheetNames)out.push({name:f.name+' - '+n,rows:XLSX.utils.sheet_to_json(w.Sheets[n],{header:1,defval:''}),kind:kindOf(n)});
+        if(tick)tick();continue;
+      }
+      out.push({name:f.name,rows:w.SheetNames.flatMap(s=>XLSX.utils.sheet_to_json(w.Sheets[s],{header:1,defval:''}))});}
     catch(e){out.push({name:f.name,rows:[],bad:true});}
     const k=unitKinds.get(fileKey(f.name,f.size));
     if(k!==undefined){const x=out[out.length-1];if(!x.bad&amp;&amp;!parseRows(x.rows).ok)x.kind=k;}
