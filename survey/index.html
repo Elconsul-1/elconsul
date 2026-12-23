@@ -864,7 +864,7 @@ main{margin-top:0;padding-top:16px}
 <div class=&quot;row&quot;><button id=&quot;selAll&quot;>تحديد الكل</button><button id=&quot;selNone&quot;>إلغاء التحديد</button></div>
 <div id=&quot;centerGrid&quot;></div>
 <div class=&quot;row&quot;><label>من <input type=&quot;date&quot; id=&quot;from&quot;></label><label>إلى <input type=&quot;date&quot; id=&quot;to&quot;></label><label>أقصى انتظار لكل ملف (ثانية) <input type=&quot;number&quot; id=&quot;sec2&quot; value=&quot;90&quot; min=&quot;10&quot; style=&quot;width:80px&quot;></label></div>
-<div class=&quot;row&quot;><label>بند الوحدات المحلية: <select id=&quot;localItem&quot;><option value=&quot;2810&quot;>رفع مساحى</option><option value=&quot;3282&quot;>تحديد منسوب</option><option value=&quot;3002&quot;>كشف مرافق</option></select></label><small>نزّل بند واحد في كل مرة. المراكز والمدن بتنزل بكل البنود.</small></div>
+<div class=&quot;row&quot;><small>الوحدات المحلية بتنزل بالبنود الثلاثة تلقائي (ملف لكل بند).</small></div>
 <div class=&quot;row next&quot;><button class=&quot;primary&quot; data-go=&quot;1&quot;>التالي: تسجيل الدخول ←</button></div>
 </div>
 <div class=&quot;pane&quot;>
@@ -1005,16 +1005,18 @@ const startDownloads=async()=>{
   watchFolder(Date.now());
   stop=false;$('go2').disabled=true;$('flow').hidden=true;
   const limit=Math.max(10,+$('sec2').value||90)*1000;
-  const kind=['2810','3282','3002'].indexOf($('localItem').value);
+  const ITEMS=[['2810','رفع مساحى'],['3282','تحديد منسوب'],['3002','كشف مرافق']];
+  // المركز ملف واحد، والوحدة المحلية ملف لكل بند
+  const jobs=ids.flatMap(id=>+id<2000?[{id,kind:-1}]:ITEMS.map((x,kind)=>({id,kind})));
   const failed=[];$('missing').innerHTML='';
-  for(let i=0;i<ids.length&amp;&amp;!stop;i++){
-    const name=TECH_CENTERS.find(c=>c[0]===ids[i])[1];
-    $('st2').textContent='جاري تحميل: '+name+' — مستني الملف يوصل';progress('p1',i,ids.length);
-    const id=ids[i];
+  for(let i=0;i<jobs.length&amp;&amp;!stop;i++){
+    const {id,kind}=jobs[i];
+    const name=TECH_CENTERS.find(c=>c[0]===id)[1]+(kind<0?'':' - '+ITEMS[kind][1]);
+    $('st2').textContent='جاري تحميل: '+name+' — مستني الملف يوصل';progress('p1',i,jobs.length);
     const before=window.dlDir?new Set((await listDl()).map(x=>x.name)):null,asked=Date.now();
     w.location.href=+id<2000?HOST.replace(/{ID}/g,id).replace('{FROM}',dmy(f)).replace('{TO}',dmy(t))
-      :`http://192.168.1.175/ReportsB2B/Reports/ReportsManager.aspx?ReportName=Treasury_revenue_day_Interval_vall&amp;p_orgid=${id}&amp;P_PARENT_ORGID=-1&amp;orgid=${id}&amp;repName=Treasury_revenue_day_Interval_vall&amp;P_FROM=${dmy(f)}&amp;P_TO=${dmy(t)}&amp;P_TREASURY_NO=-1&amp;P_STRUCTLIST=-1&amp;P_STRUCTUREID=0&amp;P_CONTAINER_ID=${$('localItem').value}&amp;P_PAYMENT_TYPE=-1&amp;repId=11398&amp;export_type=ExcelWorkbook`;
-    if(!before){await sleep(8000);progress('p1',i+1,ids.length);continue;}
+      :`http://192.168.1.175/ReportsB2B/Reports/ReportsManager.aspx?ReportName=Treasury_revenue_day_Interval_vall&amp;p_orgid=${id}&amp;P_PARENT_ORGID=-1&amp;orgid=${id}&amp;repName=Treasury_revenue_day_Interval_vall&amp;P_FROM=${dmy(f)}&amp;P_TO=${dmy(t)}&amp;P_TREASURY_NO=-1&amp;P_STRUCTLIST=-1&amp;P_STRUCTUREID=0&amp;P_CONTAINER_ID=${ITEMS[kind][0]}&amp;P_PAYMENT_TYPE=-1&amp;repId=11398&amp;export_type=ExcelWorkbook`;
+    if(!before){await sleep(8000);progress('p1',i+1,jobs.length);continue;}
     let found=null,seenAt=0;
     while(!stop){
       await sleep(1500);
@@ -1029,11 +1031,11 @@ const startDownloads=async()=>{
     if(!found)failed.push([id,name,'ما وصلش ملف خلال '+limit/1000+' ثانية: السيرفر بطيء، أو الجلسة محتاجة تسجيل دخول، أو طلع خطأ (بص على تاب التنزيل).']);
     else if(/\.crdownload$/i.test(found.name))failed.push([id,name,'المتصفح حاجزه ولسه ما اتحفظش (Ctrl+J ثم Keep).']);
     if(found&amp;&amp;+id>=2000)unitKinds.set(fileKey(found.name,found.size),kind);
-    progress('p1',i+1,ids.length);
+    progress('p1',i+1,jobs.length);
   }
   if(window.dlDir){
     const esc2=v=>String(v).replace(/[&amp;<>]/g,'');
-    $('missing').innerHTML=failed.length?'<p class=&quot;note&quot;><b>'+failed.length+' مركز ما اتحملش</b></p><div class=&quot;tw&quot;><table><tr><td>الكود</td><td>المركز</td><td>السبب</td></tr>'+failed.map(f=>'<tr>'+f.map(v=>'<td>'+esc2(v)+'</td>').join('')+'</tr>').join('')+'</table></div><button id=&quot;onlyFailed&quot;>تحديد الناقص بس لإعادة التحميل</button>':(stop?'':'<p>✅ كل المراكز المطلوبة وصلت.</p>');
+    $('missing').innerHTML=failed.length?'<p class=&quot;note&quot;><b>'+failed.length+' ملف ما اتحملش</b></p><div class=&quot;tw&quot;><table><tr><td>الكود</td><td>المركز</td><td>السبب</td></tr>'+failed.map(f=>'<tr>'+f.map(v=>'<td>'+esc2(v)+'</td>').join('')+'</tr>').join('')+'</table></div><button id=&quot;onlyFailed&quot;>تحديد الناقص بس لإعادة التحميل</button>':(stop?'':'<p>✅ كل المراكز المطلوبة وصلت.</p>');
     if(failed.length)$('onlyFailed').onclick=()=>{const want=new Set(failed.map(f=>f[0]));grid.querySelectorAll('.cchk').forEach(c=>c.checked=want.has(c.value));saveSel();goStep(0);};
   }
   $('st2').textContent=(stop?'تم الإيقاف.':'خلصت الطلبات.')+' استنى لحد ما التنزيلات تخلص.';
